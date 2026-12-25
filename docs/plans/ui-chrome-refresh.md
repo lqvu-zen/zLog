@@ -1,6 +1,6 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-header-refresh.md](ui-header-refresh.md) (the other half of this review); [theming-dark-mode.md](theming-dark-mode.md), [saved-filters-width.md](saved-filters-width.md), [remember-splitter.md](remember-splitter.md), [empty-state-and-polish.md](empty-state-and-polish.md), [usable-without-adb.md](usable-without-adb.md), [bundle-adb.md](bundle-adb.md); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`), which also moves to Fusion and 6 px corners
