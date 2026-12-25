@@ -1,6 +1,6 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** stopped (2026-12-25 11:31): plan-mandated defect: the approved design's synchronous expand on selection turns a slightly moving first click near the log's bottom into a multi-line selection; parts 1 and 2 of 3 are built but uncommitted in the working tree, part 3 and review are left; see Tried
+- **Status:** In progress (claimed 2026-12-25 11:40). Maintainer's decision: the detail pane expands on mouse release, not while the button is down.
 - **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
