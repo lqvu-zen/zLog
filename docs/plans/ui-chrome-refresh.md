@@ -1,7 +1,7 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** In progress (claimed 2026-12-25 11:40). Maintainer's decision: the detail pane expands on mouse release, not while the button is down.
-- **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows).
+- **Status:** stopped (2026-12-25, after review): plan-mandated defect: with the detail pane collapsed, the first click of a double-click on a fold header near the log's bottom expands the pane, so the trace does not fold; all 3 parts are built and uncommitted in the working tree, the maintainer's decision, a re-review and the commit are left; see Tried. Maintainer's earlier decision: the pane expands on mouse release, not while the button is down.
+- **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows); expanding on mouse release (`ui/press_gate.py`): fixes the drag selection, but the release still comes before a double-click's second press (review, offscreen).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-header-refresh.md](ui-header-refresh.md) (the other half of this review); [theming-dark-mode.md](theming-dark-mode.md), [saved-filters-width.md](saved-filters-width.md), [remember-splitter.md](remember-splitter.md), [empty-state-and-polish.md](empty-state-and-polish.md), [usable-without-adb.md](usable-without-adb.md), [bundle-adb.md](bundle-adb.md); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`), which also moves to Fusion and 6 px corners
