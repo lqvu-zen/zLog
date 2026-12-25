@@ -1,6 +1,6 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** stopped (2026-12-25, after re-review): second review still has a blocker: the new behaviour-map row VI-10 and its test claim folding works, but folding a selected trace can crash (access violation, `ui/log_model.py` emits `layoutChanged` without `layoutAboutToBeChanged`, present before this change); all 3 parts and the fix round are built and uncommitted in the working tree, the maintainer's decision and the commit are left; see Tried. Maintainer's decisions: the pane expands on mouse release; on a fold header row it also waits the double-click time.
+- **Status:** In progress (claimed 2026-12-25 13:17). Maintainer's decisions: the pane expands on mouse release; on a fold header row it also waits the double-click time; the fold crash in `ui/log_model.py` is fixed in this change.
 - **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows); expanding on mouse release (`ui/press_gate.py`): fixes the drag selection, but the release still comes before a double-click's second press (review, offscreen); waiting the double-click time on fold headers: folding now works there, but its test stands in for `toggle_fold` because the real fold can crash the process (5 of 6 offscreen runs in the re-review).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
