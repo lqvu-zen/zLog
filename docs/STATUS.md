@@ -26,7 +26,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
 - CI on `origin/main` (5f3d94a) is green.
-- Landed: `b327ab6` Adopt devflow. Not pushed, so no CI run on it; it goes out with the next coding change.
+- Landed and pushed: `b327ab6` Adopt devflow.
 - Approved, not started: `docs/plans/ui-chrome-refresh.md`. Draft plans waiting: `docs/plans/ui-header-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 
 ## Vu Le-Quang to do
