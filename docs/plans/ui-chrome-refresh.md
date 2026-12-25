@@ -118,6 +118,8 @@ In every theme the filter box and other fields are visibly fields, the log gets 
 
 ## Open questions
 
-- M1: hide the Saved Filters dock until the first save (recommended), or keep it visible with the empty hint?
-- M2: collapse the detail pane on first run (recommended), or only shrink its default height?
-- L2: adopt RYOS's 6 px now, or wait for a shared tokens plan?
+None. Answered by the maintainer on 2026-12-25:
+
+- M1: the Saved Filters dock stays hidden until the first save.
+- M2: the detail pane is collapsed on first run.
+- L2: adopt the 6 px radius now.

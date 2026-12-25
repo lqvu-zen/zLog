@@ -32,7 +32,6 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Vu Le-Quang to do
 
 - Review `docs/BEHAVIOUR.md` and `docs/DESIGN.md`.
-- Answer the chrome refresh plan's three open questions.
 - Approve or drop the Draft header refresh plan.
 
 ## Open GitHub issues (checked 2026-12-25 09:26)
@@ -48,5 +47,6 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-25 09:42: **Chrome refresh questions settled as the plan recommends.** Saved Filters hidden until the first save, detail pane collapsed on first run, 6 px radius now.
 - 2026-12-25 09:40: **Chrome refresh plan approved, to be built first.** The header refresh stays Draft; both edit the theme and layout files, so one at a time.
 - 2026-12-25 09:30: **Adopted devflow.** It replaces zLog's own five skills; their facts moved into the profile.
