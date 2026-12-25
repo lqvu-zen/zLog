@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:30 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:38 (UTC+7).
 
 ## Roles
 
@@ -25,7 +25,8 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Where we are (2026-12-25)
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
-- CI on `main` is green.
+- CI on `origin/main` (5f3d94a) is green.
+- Landed: `b327ab6` Adopt devflow. Not pushed, so no CI run on it; it goes out with the next coding change.
 - Draft plans waiting: `docs/plans/ui-header-refresh.md`, `docs/plans/ui-chrome-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 
 ## Vu Le-Quang to do
