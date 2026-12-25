@@ -3,8 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code
 in this repository. It is the load-bearing summary to read before touching the
 code; deeper rationale lives in `docs/ARCHITECTURE.md`, plans live in `docs/plans/`,
-and the actual workflows live in `.claude/skills/` (`add-zlog-feature`,
-`review-zlog-ui`, `run-zlog`, `release-zlog`, `qa-zlog`).
+and the workflows are devflow's, with this project's facts in `.claude/devflow.md`.
 
 zLog is a **Windows-first live log viewer**: Android `adb logcat`, Windows
 debug output/Event Log, a launched app's console, and followed log files all land
@@ -19,7 +18,7 @@ in `docs/plans/` and get it approved. One plan per purpose; split a large effort
 into several focused files (e.g. `device-picker.md`, `package-filter.md`) rather
 than one giant plan. Copy `docs/plans/TEMPLATE.md` to `docs/plans/<slug>.md`, keep
 its status line current (Draft → Approved → In progress → Done), and only implement
-once it's approved. The `add-zlog-feature` and `review-zlog-ui` skills enforce this.
+once it's approved.
 See `docs/plans/README.md`.
 
 **Before starting any new work, check `docs/plans/` for pending plans first.** Scan
@@ -150,7 +149,8 @@ The invariants. Most "looked fine, broke in practice" bugs come from violating o
 - **Filter through the proxy, not the master list.** Keep `_rows` complete so
   clearing a filter is instant.
 - **Preserve reader→UI batching** (`_BATCH_SIZE`) when changing the read loop.
-- **Comments explain WHY, not WHAT.**
+- **No code comments** in new or changed code. Why-it-exists notes go in docs and the
+  commit message.
 - **Version bumps happen only on release.** Don't change `__version__`
   (`src/zlog/__init__.py`) or `version` (`pyproject.toml`) per feature or fix —
   bump them only when cutting a release.
@@ -172,3 +172,22 @@ The invariants. Most "looked fine, broke in practice" bugs come from violating o
   device/emulator. The parser/filter tests need neither.
 - Line endings are normalized by `.gitattributes` (LF by default; `.bat` files
   stay CRLF). Don't fight it with editor/`core.autocrlf` settings.
+
+## How work is done here (devflow)
+
+This project uses the devflow plugin. Its profile is `.claude/devflow.md` (architecture rules, verify commands, edit bounds, release); its guard config is `.claude/devflow.json`.
+
+- New capability or improvement: `/devflow:add-feature`. Bug or red CI: `/devflow:fix-bug`. Shipping: by hand as **Release** in the profile says. Status, issues, plans and decisions: `/devflow:manage-project`. Continue the plan: `/devflow:next-step`.
+- What must keep working, on every surface, with the test guarding each: `docs/BEHAVIOUR.md`. Read an area's rows before changing it; a fix updates its entry and test, a new behaviour adds one.
+- Project status: `docs/STATUS.md`, kept by the project manager. Plans: `docs/plans/`, one fresh coding session per step; claim the step first.
+- The version changes only in a `Release X.Y.Z` commit.
+- Where another rule in this file meets one of devflow's, **Architecture rules** in `.claude/devflow.md` says which applies.
+- **The escape rule.** Every bug found after a release gets one line in `docs/BEHAVIOUR.md` § Escapes, and its fix adds the check that would have caught it.
+
+### When to read an area's doc first
+
+`docs/architecture/` holds one doc per area; its `README.md` has the writing rules. Read an area's doc before a change to its paths or topics when the change spans layers, adds one more instance of a pattern, or reaches a mechanism one or two greps won't find. Read only the sections you need (Flow, Invariants, Recipe, Gotchas). Skip it for a lookup or a one-file fix. A change to a row's paths updates its doc in the same commit, or the commit message carries `Docs-unaffected: <doc>.md - <why>`.
+
+| Paths | Topics | Doc |
+|---|---|---|
+| `<folder>/`, `<path/file.ext>`, `<glob/*.ext>` | <what the area is about> | `docs/architecture/<area>.md` |

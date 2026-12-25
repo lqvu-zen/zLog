@@ -1,0 +1,49 @@
+# zLog: project status
+
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:30 (UTC+7).
+
+## Roles
+
+- **Vu Le-Quang (maintainer):** decides, merges, picks version numbers, runs the manual checks, reviews the behaviour map.
+- **Coding sessions:** Claude Code running `/devflow:add-feature` and `/devflow:fix-bug` with the `devflow:*` agents (locator, designer, implementer, reviewer).
+- **Project manager:** `/devflow:manage-project`. Keeps this file, the decision log and the open items; writes plan steps when the maintainer decides something. Never writes code; commits only its own doc files and never pushes.
+- **Planner:** the `devflow:planner` agent.
+
+## Working practices
+
+- **Coding sessions:** one fresh conversation per plan step. Continue with `/devflow:next-step`.
+- **The project manager:** run `/devflow:manage-project` at the start of a working day.
+- **Prompts:** `docs/PROMPTS.md`.
+- **Status and plan edits** may arrive uncommitted. Coding sessions commit them with their next change and never revert them.
+
+## Releases: only two plans
+
+| Release | What | Plan |
+|---|---|---|
+| not scheduled | no release until the maintainer says the app is good enough | none |
+
+## Where we are (2026-12-25)
+
+- Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
+- CI on `main` is green.
+- Draft plans waiting: `docs/plans/ui-header-refresh.md`, `docs/plans/ui-chrome-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
+
+## Vu Le-Quang to do
+
+- Review `docs/BEHAVIOUR.md` and `docs/DESIGN.md`.
+- Approve or drop the two Draft UI plans.
+
+## Open GitHub issues (checked 2026-12-25 09:26)
+
+| # | Title | Where it is |
+|---|---|---|
+| none | | |
+
+## Parked and dropped
+
+- **Parked:** `custom-log-format-preset.md` (needs sample lines), `multi-line-entries.md`.
+- **Dropped:** ETW tracing.
+
+## Decision log
+
+- 2026-12-25 09:30: **Adopted devflow.** It replaces zLog's own five skills; their facts moved into the profile.

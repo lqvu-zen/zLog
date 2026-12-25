@@ -52,6 +52,7 @@ addopts = "-p no:randomly"
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+extend-exclude = ["tools/devflow_checks.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
