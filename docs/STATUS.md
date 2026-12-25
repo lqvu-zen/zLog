@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:40 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:46 (UTC+7).
 
 ## Roles
 
@@ -25,14 +25,14 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Where we are (2026-12-25)
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
-- CI on `origin/main` (5f3d94a) is green.
+- Last finished CI run on `main` (5f3d94a) is green; newer pushes are still running.
 - Landed and pushed: `b327ab6` Adopt devflow.
-- Approved, not started: `docs/plans/ui-chrome-refresh.md`. Draft plans waiting: `docs/plans/ui-header-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
+- Approved, not started, ahead of other work: `docs/plans/ui-chrome-refresh.md`, then `docs/plans/ui-header-refresh.md`. Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 
 ## Vu Le-Quang to do
 
 - Review `docs/BEHAVIOUR.md` and `docs/DESIGN.md`.
-- Approve or drop the Draft header refresh plan.
+- Answer the header refresh plan's three open questions.
 
 ## Open GitHub issues (checked 2026-12-25 09:26)
 
@@ -47,6 +47,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-25 09:46: **Both UI refresh plans approved, and they come first.** Replaces the 09:40 line that left the header refresh Draft; chrome is still built first, one at a time.
 - 2026-12-25 09:42: **Chrome refresh questions settled as the plan recommends.** Saved Filters hidden until the first save, detail pane collapsed on first run, 6 px radius now.
 - 2026-12-25 09:40: **Chrome refresh plan approved, to be built first.** The header refresh stays Draft; both edit the theme and layout files, so one at a time.
 - 2026-12-25 09:30: **Adopted devflow.** It replaces zLog's own five skills; their facts moved into the profile.
