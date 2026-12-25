@@ -68,7 +68,7 @@ _GENERAL_FIELDS = [
 
 assert {f for f, _ in _GENERAL_FIELDS} | {"level_colors", "level_text", "name", "radius"} == {
     f.name for f in fields(Theme)
-}  # every Theme field is general, a per-level dict, the name, or the row-less radius
+}
 
 
 def field_border_warning(theme: Theme) -> str:

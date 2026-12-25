@@ -241,10 +241,6 @@ def build_widgets(win) -> None:
 def build_layout(win) -> None:
     """Arrange the widgets built in _build_widgets into the window."""
     win._splitter = QSplitter(Qt.Vertical)
-    # The header strip must scroll with nothing (it's not part of the table) but
-    # sit directly above it, so both live in one small container widget that
-    # takes pane 0 of the splitter — a drop-in swap for win.table alone, since
-    # the splitter's setStretchFactor below is index-based.
     table_pane = QWidget()
     table_pane_layout = QVBoxLayout(table_pane)
     table_pane_layout.setContentsMargins(0, 0, 0, 0)
