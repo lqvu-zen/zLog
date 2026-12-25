@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:38 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:40 (UTC+7).
 
 ## Roles
 
@@ -27,12 +27,13 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
 - CI on `origin/main` (5f3d94a) is green.
 - Landed: `b327ab6` Adopt devflow. Not pushed, so no CI run on it; it goes out with the next coding change.
-- Draft plans waiting: `docs/plans/ui-header-refresh.md`, `docs/plans/ui-chrome-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
+- Approved, not started: `docs/plans/ui-chrome-refresh.md`. Draft plans waiting: `docs/plans/ui-header-refresh.md`; deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 
 ## Vu Le-Quang to do
 
 - Review `docs/BEHAVIOUR.md` and `docs/DESIGN.md`.
-- Approve or drop the two Draft UI plans.
+- Answer the chrome refresh plan's three open questions.
+- Approve or drop the Draft header refresh plan.
 
 ## Open GitHub issues (checked 2026-12-25 09:26)
 
@@ -47,4 +48,5 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-25 09:40: **Chrome refresh plan approved, to be built first.** The header refresh stays Draft; both edit the theme and layout files, so one at a time.
 - 2026-12-25 09:30: **Adopted devflow.** It replaces zLog's own five skills; their facts moved into the profile.
