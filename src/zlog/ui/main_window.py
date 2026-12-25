@@ -118,7 +118,7 @@ from zlog.core.search import compile_matcher
 from zlog.core.session import entries_to_text, text_to_entries
 from zlog.core.settings import DEFAULTS, load_settings, save_settings
 from zlog.core.sparkline import error_rate_sparkline
-from zlog.core.summary import format_level_summary, tag_counts
+from zlog.core.summary import tag_counts
 from zlog.core.symbolicate import Symbolicator
 from zlog.core.tabstate import TabState, tabs_from_json, tabs_to_json
 from zlog.core.tabtitle import (
@@ -138,13 +138,16 @@ from zlog.ui.build import build_layout, build_widgets
 from zlog.ui.capture_controller import CaptureController
 from zlog.ui.cross_tab_search_dialog import CrossTabSearchDialog
 from zlog.ui.device_controller import DeviceController
+from zlog.ui.empty_state import empty_message
 from zlog.ui.file_loader import FileLoader
 from zlog.ui.highlight_rules_dialog import HighlightRulesDialog
 from zlog.ui.log_format_dialog import LogFormatDialog
+from zlog.ui.log_model import FOLD_ROLE
 from zlog.ui.log_session import LogSession
 from zlog.ui.menus import build_menus
 from zlog.ui.native_symbolicator import NativeSymbolResolver
 from zlog.ui.preset_dialog import PresetDialog
+from zlog.ui.press_gate import PressGate
 from zlog.ui.settings_dialog import SettingsDialog
 from zlog.ui.sticky_header import StickyHeader
 from zlog.ui.theme import THEMES, build_stylesheet, register_theme
@@ -198,12 +201,14 @@ class MainWindow(QMainWindow):
         self._max_rows = 0  # ring-buffer cap (0 = unlimited), any value
         self._adb_path_setting = ""  # explicit adb path ("" = use "adb" from PATH)
         self._adb_missing_reported = False  # only nag about missing adb once, not every refresh
+        self._adb_missing = False
         self._adb_setup_asked = False  # offer the fetch-adb prompt at most once (see bundle-adb.md)
         self._adb_fetcher = None  # the in-flight AdbFetcher, if any
         self._query_package = ""  # effective proc: value last mirrored into the package box
         self._isolate_prev_query: str | None = None  # saved query while isolated (None = not)
         self._syncing_level = False  # guard: programmatic level_box sets skip the query mirror
         self._docks_sized = False  # guard: size the docks once, on the first real showEvent
+        self._presets_dock_sized = False
         self._history: list[str] = []  # recent query-bar entries
         self._recent: list[str] = []  # recently opened/saved .log paths
         self._autosave_cap = AUTOSAVE_CAP  # bytes before the autosave file rolls over
@@ -322,6 +327,7 @@ class MainWindow(QMainWindow):
         self.table.selectionModel().currentChanged.connect(self._update_detail)
         self.table.selectionModel().currentChanged.connect(self._arm_scroll_clear_suppression)
         self.table.selectionModel().selectionChanged.connect(self._arm_scroll_clear_suppression)
+        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
         self.table.selectionModel().currentChanged.connect(self._update_sticky)
 
     def _save_toolbar(self, sess) -> None:
@@ -568,6 +574,7 @@ class MainWindow(QMainWindow):
         self.tab_bar.tabMoved.connect(self._on_tab_moved)
         self.presets_list.itemActivated.connect(self._on_preset_activated)
         self.presets_list.customContextMenuRequested.connect(self._show_presets_menu)
+        self.presets_dock.visibilityChanged.connect(self._size_docks_once_shown)
         self.save_update_btn.clicked.connect(self._save_or_update_active)
         self.query.textChanged.connect(self._on_query_changed_for_preset)
         self.presets_list.currentRowChanged.connect(self._update_preset_preview)
@@ -576,7 +583,7 @@ class MainWindow(QMainWindow):
         self.table.verticalScrollBar().valueChanged.connect(self._maybe_resume_follow_on_scroll)
         self.device_box.currentIndexChanged.connect(self._update_start_enabled)
         self.start_btn.clicked.connect(self.start)
-        self.stop_btn.clicked.connect(self.stop)
+        self.stop_btn.clicked.connect(self._stop_and_recheck_adb)
         self.clear_btn.clicked.connect(self._clear_active_view)
         self.clear_device_btn.clicked.connect(self._clear_device_buffer)
         self.connect_btn.clicked.connect(self._connect_over_wifi)
@@ -585,6 +592,10 @@ class MainWindow(QMainWindow):
         # filter the viewports, since that is where wheel events are delivered.
         self.table.viewport().installEventFilter(self)
         self.detail.viewport().installEventFilter(self)
+        self._table_press = PressGate(self.table.viewport())
+        self.table.activated.connect(lambda _index: self._table_press.run(self._expand_details))
+        self.detail_pane.header.clicked.connect(self._expand_details)
+        self.adb_status.clicked.connect(self._get_adb)
         self.load_mapping_btn.clicked.connect(self._load_mapping_file)
         self.clear_mapping_btn.clicked.connect(self._clear_mapping_file)
         self.load_symbols_btn.clicked.connect(self._load_native_symbols_dir)
@@ -666,6 +677,19 @@ class MainWindow(QMainWindow):
             self.refresh_devices,
         )
 
+    def _get_adb(self) -> None:
+        path, source = self._resolve_adb()
+        if source == "setting":
+            self.statusBar().showMessage(f"No adb at the configured path: {path}")
+            self._open_settings()
+            return
+        self._download_adb_from_settings()
+
+    def _set_adb_missing(self, missing: bool) -> None:
+        self._adb_missing = missing
+        self.adb_status.setVisible(missing)
+        self._update_placeholder()
+
     def _run_adb(self, fn, *, missing_msg, error_prefix, report):
         """Run an adb-backed call, routing a missing `adb` and any other failure
         through `report`. Returns the call's result, or None on failure."""
@@ -690,6 +714,7 @@ class MainWindow(QMainWindow):
         if devices is None:
             return
         self._adb_missing_reported = False  # adb works again; re-arm the one-shot notice
+        self._set_adb_missing(False)
         self._populate_devices(devices)
 
     def _report_adb_action_failed(self, msg: str, *, missing: bool) -> None:
@@ -763,17 +788,24 @@ class MainWindow(QMainWindow):
         if missing:
             self._adb_missing_reported = True
         self._populate_devices([])  # picker settles before any dialog goes modal over it
+        self._set_adb_missing(missing)
         if missing and user_initiated:  # never the adb-setup prompt at cold start
             self._maybe_offer_adb_setup()
         if not announce:
             return  # _populate_devices already left an honest, non-alarming status message
-        if is_supported():
-            self.statusBar().showMessage(
+        if missing:
+            msg = (
+                "This PC is still available. Set an adb path in Settings if adb is "
+                "installed elsewhere."
+                if is_supported()
+                else "Install adb to capture from Android devices."
+            )
+        elif is_supported():
+            msg = (
                 f"{msg} This PC is still available — set a custom adb path in "
                 "Settings if adb is installed elsewhere."
             )
-        else:
-            self.statusBar().showMessage(msg)
+        self.statusBar().showMessage(msg)
 
     def _current_serial(self) -> str | None:
         """The device we'd act on: the streaming reader's, else the picker's."""
@@ -1001,6 +1033,7 @@ class MainWindow(QMainWindow):
             item.setData(Qt.UserRole, preset["name"])
             item.setToolTip(preset_summary(preset))
             self.presets_list.addItem(item)
+        self.presets_dock.set_count(len(self._presets))
         self._update_preset_preview()
 
     def _on_preset_activated(self, item) -> None:
@@ -2218,9 +2251,12 @@ class MainWindow(QMainWindow):
         self._apply_row_height()
         self.table.viewport().update()
         self.log_header.update()
+        adb_path_changed = v["adb_path"] != self._adb_path_setting
         self._adb_path_setting = v["adb_path"]
         self._addr2line_path = v["addr2line_path"]
         self._save_settings()
+        if adb_path_changed and self.refresh_btn.isEnabled():
+            self.refresh_devices(user_initiated=False)
 
     def _clear_device_buffer(self) -> None:
         """Wipe the device's on-device logcat ring buffer (adb logcat -c)."""
@@ -2267,6 +2303,7 @@ class MainWindow(QMainWindow):
         )
         self.histogram_bar.set_theme(theme.meta_text, theme.level_text["E"], theme.base)
         self.log_header.set_theme(theme.meta_text, theme.header, theme.muted)
+        self.count_label.set_theme(theme.level_text, theme.base, theme.text)
         self.query.set_muted_color(theme.muted)  # autocomplete description color
         self._search_error_color = theme.search_error
         self.table.viewport().update()  # repaint existing rows with new tints
@@ -2304,16 +2341,16 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f'Saved theme "{theme.name}".')
 
     def _update_placeholder(self) -> None:
-        """Contextual empty-state text: nothing captured vs. filtered to nothing."""
-        if self.model.rowCount() == 0:
-            text = (
-                "No logs yet — pick a device and press Start,\nor open a saved log (File → Open)."
+        merging = self.capture.has_extras(self._active)
+        self.empty_state.show_message(
+            empty_message(
+                self.model.rowCount(),
+                self.proxy.rowCount(),
+                STREAMING if merging else self._tab_state(self._active),
+                self._adb_missing,
+                is_supported(),
             )
-        elif self.proxy.rowCount() == 0:
-            text = "No lines match the current filters."
-        else:
-            text = ""
-        self.table.set_placeholder(text)
+        )
 
     # --- copy / selection --------------------------------------------------
     def _selected_source_rows(self) -> list[int]:
@@ -3008,7 +3045,7 @@ class MainWindow(QMainWindow):
         # instead of the whole buffer — otherwise "Showing X of Y" reads as if the
         # per-level counts describe X when they'd still describe Y.
         counts = self.proxy.level_counts() if visible < total else self.model.level_counts()
-        self.count_label.setText(format_level_summary(total, counts, visible))
+        self.count_label.set_counts(total, counts, visible)
         self.incident_label.setText(format_incident_summary(self.model.incident_counts()))
         start = max(0, total - 500)
         ranks = [self.model.entry_at(r).rank for r in range(start, total)]
@@ -3041,6 +3078,32 @@ class MainWindow(QMainWindow):
         docs/plans/json-field-filter.md)."""
         self.model.set_json_autodetect(checked)
         self._update_detail(self.table.currentIndex())  # refresh the shown fields
+
+    def _on_details_toggled(self, checked: bool) -> None:
+        self.detail_pane.setVisible(checked)
+        self._on_selection_changed()
+
+    def _on_selection_changed(self, *_args) -> None:
+        on_fold_header = self.table.currentIndex().data(FOLD_ROLE) is not None
+        self._table_press.run(self._expand_if_selected, spare_double_click=on_fold_header)
+
+    def _expand_if_selected(self) -> None:
+        if self.table.selectionModel().hasSelection():
+            self._expand_details()
+
+    def _expand_details(self, *_args) -> None:
+        """Open the detail pane without losing the selected row or the log's tail,
+        either of which the shrinking table would otherwise push out of view."""
+        sb = self.table.verticalScrollBar()
+        tailing = sb.value() >= sb.maximum() - 4
+        if not self.detail_pane.expand():
+            return
+        current = self.table.currentIndex()
+        if self.table.selectionModel().isSelected(current):
+            self._arm_scroll_clear_suppression()
+            self.table.scrollTo(current)
+        elif tailing:
+            self._do_follow_scroll()
 
     def _update_detail(self, current, previous=None) -> None:
         if current is None or not current.isValid():
@@ -3079,10 +3142,6 @@ class MainWindow(QMainWindow):
             if v:
                 self.restoreGeometry(QByteArray.fromBase64(v.encode("ascii")))
 
-        def set_splitter_state(v):
-            if v:
-                self._splitter.restoreState(QByteArray.fromBase64(v.encode("ascii")))
-
         def set_theme(v):
             name = v if v in THEMES else "Light"
             for act in self._theme_group.actions():
@@ -3109,7 +3168,7 @@ class MainWindow(QMainWindow):
 
         def set_show_details(v):
             self.details_action.setChecked(bool(v))
-            self.detail.setVisible(self.details_action.isChecked())
+            self._on_details_toggled(self.details_action.isChecked())
 
         def set_hidden_columns(v):
             # Columns are superseded by the single-line log delegate; the key is
@@ -3279,11 +3338,8 @@ class MainWindow(QMainWindow):
                 lambda: bytes(self.saveGeometry().toBase64()).decode("ascii"),
                 set_geometry,
             ),
-            (
-                "splitter_state",
-                lambda: bytes(self._splitter.saveState().toBase64()).decode("ascii"),
-                set_splitter_state,
-            ),
+            ("splitter_state", self.detail_pane.state, self.detail_pane.restore),
+            ("saved_filters_open", lambda: self.presets_dock.choice, self.presets_dock.restore),
             # Must precede "theme": custom themes need to be in THEMES before
             # set_theme looks the saved theme name up.
             (
@@ -3480,6 +3536,7 @@ class MainWindow(QMainWindow):
             self.pause_btn.setEnabled(True)
             self.pause_btn.setText("Pause")
             self._update_package_enabled()
+            self._update_placeholder()
         self.statusBar().showMessage(f"Streaming adb logcat ({serial or 'default'})…")
 
     def start_merged(self) -> None:
@@ -3515,6 +3572,7 @@ class MainWindow(QMainWindow):
         self.refresh_btn.setEnabled(False)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
+        self._update_placeholder()
         _log.info("Merged streaming %d devices: %s", len(serials), ", ".join(serials))
         self.statusBar().showMessage(f"Merged streaming {len(serials)} devices…")
 
@@ -3796,6 +3854,7 @@ class MainWindow(QMainWindow):
         """The launched app closed by itself — keep its output on screen and just
         report it (unlike a device drop, there's nothing to reconnect to)."""
         if sess is self._active:
+            self._update_placeholder()
             self.statusBar().showMessage("The launched app exited.")
 
     def _set_streaming_controls(self) -> None:
@@ -3806,6 +3865,7 @@ class MainWindow(QMainWindow):
         self.stop_btn.setEnabled(True)
         self.pause_btn.setEnabled(True)
         self.pause_btn.setText("Pause")
+        self._update_placeholder()
 
     def stop(self) -> None:
         sess = self._active
@@ -3819,8 +3879,17 @@ class MainWindow(QMainWindow):
         self.pause_btn.setText("Pause")
         self._update_start_enabled()
         self._set_tab_label(sess)
+        self._update_placeholder()
         _log.info("Stopped stream (device=%r)", sess.serial or "default")
         self.statusBar().showMessage("Stopped.")
+
+    def _stop_and_recheck_adb(self) -> None:
+        self.stop()
+        if not self._adb_missing:
+            return
+        self.refresh_devices(user_initiated=False)
+        if self._adb_missing:
+            self.statusBar().showMessage("Stopped.")
 
     def on_batch(self, entries) -> None:
         self._on_batch(self._active, entries)  # pause-flush path (active tab)
@@ -4014,6 +4083,7 @@ class MainWindow(QMainWindow):
         sess.reader = None
         self._set_tab_label(sess)
         if sess is self._active:
+            self._update_placeholder()
             self.statusBar().showMessage("Device disconnected — waiting to reconnect…")
         sess.reconnect_timer.start()
 
@@ -4034,7 +4104,7 @@ class MainWindow(QMainWindow):
 
     def on_error(self, msg: str) -> None:
         self.statusBar().showMessage(msg)
-        self.stop()
+        self._stop_and_recheck_adb()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -4044,6 +4114,12 @@ class MainWindow(QMainWindow):
         # it right after, once the layout has settled.
         if not self._docks_sized:
             self._docks_sized = True
+            self._presets_dock_sized = not self.presets_dock.isHidden()
+            QTimer.singleShot(0, self._size_docks)
+
+    def _size_docks_once_shown(self, visible: bool) -> None:
+        if visible and self._docks_sized and not self._presets_dock_sized:
+            self._presets_dock_sized = True
             QTimer.singleShot(0, self._size_docks)
 
     def _size_docks(self) -> None:

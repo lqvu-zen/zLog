@@ -7,6 +7,8 @@ bugs — without going through the full MainWindow.
 
 from __future__ import annotations
 
+import pytest
+
 from zlog.core.models import LogEntry
 from zlog.ui.log_model import LogFilterProxy, LogTableModel
 
@@ -657,6 +659,30 @@ def test_fold_all_and_toggle_non_header_is_noop(qapp):
     model.toggle_fold(4)  # row 4 isn't a header -> no change
     proxy.invalidate()
     assert proxy.rowCount() == 2
+
+
+@pytest.mark.parametrize(
+    ("change", "folded_before"),
+    [
+        (lambda model: model.toggle_fold(0), False),
+        (lambda model: model.toggle_fold(0), True),
+        (lambda model: model.fold_all(), False),
+        (lambda model: model.unfold_all(), True),
+    ],
+    ids=["fold one", "unfold one", "fold all", "unfold all"],
+)
+def test_folding_announces_the_layout_change_before_making_it(qapp, change, folded_before):
+    model, _ = _wire(qapp)
+    model.append_entries(_trace_rows())
+    if folded_before:
+        model.fold_all()
+    seen = []
+    model.layoutAboutToBeChanged.connect(lambda *_a: seen.append(("about", model.is_folded(0))))
+    model.layoutChanged.connect(lambda *_a: seen.append(("changed", model.is_folded(0))))
+
+    change(model)
+
+    assert seen == [("about", folded_before), ("changed", not folded_before)]
 
 
 def test_non_trace_log_is_unaffected(qapp):

@@ -36,7 +36,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-01** adb logcat streams with the chosen device, buffers and tail count. | W CLI | `tests/test_reader.py`, `tests/test_cli.py::test_run_tail_filters_stream_to_out` |
 | **SO-02** A newly connected device is preferred; the remembered one otherwise. | W | `tests/test_device_controller.py` |
 | **SO-03** A dropped device stream resumes from the last timestamp. | W | `tests/test_main_window_settings.py::test_last_time_tracked_and_reconnect_resumes` |
-| **SO-04** zLog works without adb, offering to fetch it once, never at startup. | W | `tests/test_adb_setup_prompt.py`, `tests/test_main_window_adb.py` |
+| **SO-04** zLog works without adb, offering to fetch it once, never at startup. While adb is missing, the empty view and the status bar offer Get adb…, until Stop, Refresh or a new path finds it. | W | `tests/test_adb_setup_prompt.py`, `tests/test_main_window_adb.py`, `tests/test_empty_state.py` |
 | **SO-05** This PC captures Windows debug output. | W | `tests/test_dbwin.py`, `tests/test_main_window_dbwin.py` (live capture **untested**) |
 | **SO-06** A Windows Event Log channel streams. | W | `tests/test_winevent.py`, `tests/test_main_window_evtlog.py` (live subscription **untested**) |
 | **SO-07** A launched app's stdout and stderr are captured and Stop ends it. | W | `tests/test_launcher.py` |
@@ -56,6 +56,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **FI-05** Highlight mode tints matches and hides nothing. | W | `tests/test_log_model.py::test_highlight_does_not_filter` |
 | **FI-06** Saved filters can be added, applied, updated, renamed, cloned and deleted, and persist. | W | `tests/test_main_window_presets.py` |
 | **FI-07** Search All Tabs finds and jumps to a match in another tab. | W | `tests/test_cross_tab_search.py`, `tests/test_main_window_tabs.py::test_search_all_tabs_jumps_to_matching_tab` |
+| **FI-08** The Saved Filters sidebar stays hidden until the first save, then follows the user's choice to open or close it. | W | `tests/test_main_window_presets.py::test_dock_is_hidden_on_a_fresh_profile_and_shown_by_the_first_save`, `tests/test_main_window_presets.py::test_closing_the_dock_survives_a_save_and_a_restart`, `tests/test_main_window_presets.py::test_dock_opened_from_the_menu_survives_a_restart_without_presets` |
 
 ## 4. Viewing
 
@@ -65,7 +66,12 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **VI-02** Large captures stay responsive; the line limit keeps the last N. | W | `tests/test_perf.py`, `tests/test_log_model.py::test_max_rows_trims_to_last_n` |
 | **VI-03** Bookmarks, notes and incident jumps survive trimming. | W | `tests/test_log_model.py::test_bookmark_labels_survive_ring_buffer_trim`, `tests/test_log_model.py::test_max_rows_remaps_incidents` |
 | **VI-04** Loaded mappings and symbols deobfuscate crash traces. | W X | `tests/test_symbolicate.py`, `tests/test_log_delegate_symbolicate.py` |
-| **VI-05** Every theme is complete and custom themes persist. | W | `tests/test_theme.py`, `tests/test_main_window_settings.py::test_custom_theme_round_trips_through_settings` |
+| **VI-05** Every theme is complete and custom themes persist; one saved before a new color existed loads with a fallback. | W | `tests/test_theme.py`, `tests/test_theme_io.py`, `tests/test_main_window_settings.py::test_custom_theme_round_trips_through_settings` |
+| **VI-06** Every field has a visible border (3:1 in the built-in themes) and a focus border; the theme editor warns about a faint one. | W | `tests/test_theme.py::test_field_borders_stand_out_in_every_theme`, `tests/test_theme.py::test_stylesheet_paints_the_field_border_and_focus_border`, `tests/test_theme.py::test_invalid_regex_tint_keeps_the_field_border`, `tests/test_theme_editor.py::test_faint_field_border_warns_and_a_strong_one_clears_it`, `tests/test_app_style.py` |
+| **VI-07** Details stay collapsed until a line is selected, a click selects only that line, and a height the user set is restored. | W | `tests/test_detail_pane.py`, `tests/test_detail_pane.py::test_a_shaky_click_near_the_bottom_selects_only_that_line` |
+| **VI-08** The status bar shows each level's count behind its letter chip, with a spoken summary. | W | `tests/test_level_summary_widget.py`, `tests/test_summary.py` |
+| **VI-09** An empty log view says what to do next: idle, adb missing, capturing (one device or a merged view), disconnected or filtered to nothing. | W | `tests/test_empty_state.py` |
+| **VI-10** Double-clicking a stack-trace header folds or unfolds its trace, repeatedly and while lines arrive; if the details are collapsed they stay so, and one click still opens them. Fold Stack Traces does it for every trace. Neither crashes with a line selected. | W | `tests/test_detail_pane.py::test_double_clicking_a_fold_header_folds_it_anywhere_in_the_log`, `tests/test_detail_pane.py::test_folding_every_trace_from_the_menu_with_a_line_selected`, `tests/test_detail_pane.py::test_one_click_on_a_fold_header_expands_once_a_double_click_is_ruled_out`, `tests/test_log_model.py::test_folding_announces_the_layout_change_before_making_it` |
 
 ## 5. Tabs, settings and files
 
@@ -73,7 +79,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | --- | --- | --- |
 | **ST-01** Tabs capture independently; closing a streaming tab asks first. | W | `tests/test_capture_controller.py`, `tests/test_main_window_tabs.py::test_closing_a_streaming_tab_asks_first` |
 | **ST-02** Restored tabs come back with their queries and never restart a live stream. | W | `tests/test_main_window_tabs.py::test_tabs_come_back_with_their_queries`, `tests/test_main_window_tabs.py::test_streaming_tab_is_not_resurrected_as_a_stream` |
-| **ST-03** Settings round-trip; a missing or corrupt file falls back to defaults. | W | `tests/test_settings.py`, `tests/test_main_window_settings.py::test_settings_round_trip` |
+| **ST-03** Settings round-trip; a missing or corrupt file falls back to defaults. | W | `tests/test_settings.py`, `tests/test_main_window_settings.py::test_settings_round_trip`, `tests/test_main_window_presets.py::test_dock_ignores_a_saved_choice_that_is_not_a_bool` |
 | **ST-04** A saved log reopens as it was. | X | `tests/test_session.py` |
 | **ST-05** A session bundle restores bookmarks and labels, including older bundles. | X | `tests/test_bundle.py` |
 | **ST-06** CSV, JSON, HTML and PDF export the visible rows, escaped, with notes. | X | `tests/test_export.py`, `tests/test_pdf_export.py` |
@@ -83,6 +89,8 @@ Each entry is one line the user would recognise, **every surface** it appears on
 ## Escapes
 
 Every bug found after a release gets one line here, in the same change as its fix: "#NN (vX.Y.Z): should have been caught by <check>; added <test / map entry>".
+
+- (v1.4.0): folding a stack trace with a line selected could crash zLog; should have been caught by a check that folding announces its layout change before making it; added VI-10 and `tests/test_log_model.py::test_folding_announces_the_layout_change_before_making_it`.
 
 ## Harness escapes
 

@@ -201,3 +201,111 @@ def test_presets_round_trip(qapp, tmp_path, monkeypatch):
     w2._load_and_apply_settings()
     assert [p["name"] for p in w2._presets] == ["Net"]
     assert w2._presets[0]["search"] == "timeout"
+
+
+def _open(tmp_path, monkeypatch, **settings):
+    import json
+
+    from zlog.ui.main_window import MainWindow
+
+    path = tmp_path / "dock.json"
+    if settings:
+        path.write_text(json.dumps(settings), encoding="utf-8")
+    monkeypatch.setattr(MainWindow, "_settings_path", lambda self: path)
+    return MainWindow()
+
+
+def test_dock_is_hidden_on_a_fresh_profile_and_shown_by_the_first_save(window, monkeypatch):
+    assert window.presets_dock.isHidden()
+    _prompt(monkeypatch, "First")
+    window.save_current_preset()
+    assert not window.presets_dock.isHidden()
+    window._delete_preset("First")
+    assert not window.presets_dock.isHidden()
+
+
+def test_dock_opens_for_an_existing_profile_with_saved_filters(qapp, tmp_path, monkeypatch):
+    from zlog.core.presets import make_preset
+
+    w = _open(tmp_path, monkeypatch, filter_presets=[make_preset("Old", query="tag:A")])
+    assert not w.presets_dock.isHidden()
+    assert w.presets_dock.choice is None
+
+
+def test_closing_the_dock_survives_a_save_and_a_restart(qapp, tmp_path, monkeypatch):
+    w1 = _open(tmp_path, monkeypatch)
+    _prompt(monkeypatch, "A")
+    w1.save_current_preset()
+    w1.presets_dock.close()
+    _prompt(monkeypatch, "B")
+    w1.save_current_preset()
+    assert w1.presets_dock.isHidden()
+
+    w2 = _open(tmp_path, monkeypatch)
+    assert [p["name"] for p in w2._presets] == ["A", "B"]
+    assert w2.presets_dock.isHidden()
+
+
+def test_dock_opened_from_the_menu_survives_a_restart_without_presets(qapp, tmp_path, monkeypatch):
+    w1 = _open(tmp_path, monkeypatch)
+    w1.presets_dock.toggleViewAction().trigger()
+    assert not w1.presets_dock.isHidden()
+    w1._save_settings()
+
+    w2 = _open(tmp_path, monkeypatch)
+    assert not w2.presets_dock.isHidden()
+    w2.show()
+    w2.presets_dock.toggleViewAction().trigger()
+    w2.hide()
+    assert w2.presets_dock.isHidden() and w2.presets_dock.choice is False
+
+
+@pytest.mark.parametrize("junk", ["yes", 1, [], None])
+def test_dock_ignores_a_saved_choice_that_is_not_a_bool(qapp, tmp_path, monkeypatch, junk):
+    w = _open(tmp_path, monkeypatch, saved_filters_open=junk)
+    assert w.presets_dock.choice is None
+    assert w.presets_dock.isHidden()
+
+
+def test_dock_hint_shows_only_while_the_list_is_empty(window, monkeypatch):
+    from PySide6.QtCore import Qt
+
+    hint = window.presets_dock.hint
+    assert not hint.isHidden()
+    assert hint.testAttribute(Qt.WA_TransparentForMouseEvents)
+    _prompt(monkeypatch, "A")
+    window.save_current_preset()
+    assert hint.isHidden()
+    window._delete_preset("A")
+    assert not hint.isHidden()
+
+
+def test_dock_is_never_narrower_than_its_title(window):
+    from PySide6.QtCore import QRect
+    from PySide6.QtWidgets import QStyle, QStyleOptionDockWidget
+
+    dock = window.presets_dock
+    option = QStyleOptionDockWidget()
+    dock.initStyleOption(option)
+    option.rect = QRect(0, 0, dock.minimumWidth(), 20)
+    text = dock.style().subElementRect(QStyle.SE_DockWidgetTitleBarText, option, dock)
+    assert text.width() >= dock.fontMetrics().horizontalAdvance("Saved Filters")
+
+
+def test_first_save_after_launch_sizes_the_dock_once(window, qapp, monkeypatch):
+    calls = []
+    window.show()
+    for _ in range(5):
+        qapp.processEvents()
+    window._size_docks = lambda: calls.append(True)
+    _prompt(monkeypatch, "A")
+    window.save_current_preset()
+    for _ in range(5):
+        qapp.processEvents()
+    assert calls == [True]
+    window.presets_dock.hide()
+    window.presets_dock.show()
+    for _ in range(5):
+        qapp.processEvents()
+    window.hide()
+    assert calls == [True]

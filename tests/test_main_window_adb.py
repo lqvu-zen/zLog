@@ -103,20 +103,23 @@ def test_refresh_devices_missing_adb_message_shown_once(window, monkeypatch):
 
     window.refresh_devices()
     first = window.statusBar().currentMessage()
-    assert "adb not found" in first
+    assert "This PC is still available" in first
+    assert not window.adb_status.isHidden()
 
     window.statusBar().clearMessage()
     window.refresh_devices()
     second = window.statusBar().currentMessage()
-    assert "adb not found" not in second  # not repeated
+    assert "This PC is still available" not in second  # not repeated
+    assert not window.adb_status.isHidden()
 
     monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: [])
     window.refresh_devices()  # adb is back; re-arms the one-shot notice
+    assert window.adb_status.isHidden()
 
     monkeypatch.setattr(mw, "list_devices", _fail_with_missing_adb)
     window.refresh_devices()
     third = window.statusBar().currentMessage()
-    assert "adb not found" in third
+    assert "This PC is still available" in third
 
 
 def test_refresh_devices_generic_adb_failure_reported_every_time(window, monkeypatch):
@@ -136,3 +139,114 @@ def test_refresh_devices_generic_adb_failure_reported_every_time(window, monkeyp
     window.refresh_devices()
     assert "Could not list devices: boom" in window.statusBar().currentMessage()
     assert window.device_box.findData("local:dbwin") >= 0  # still usable
+
+
+def test_get_adb_with_a_bad_configured_path_opens_settings_without_downloading(
+    window, monkeypatch, tmp_path
+):
+    opened, downloaded = [], []
+    monkeypatch.setattr(window, "_open_settings", lambda: opened.append(1))
+    monkeypatch.setattr(window, "_download_adb_from_settings", lambda: downloaded.append(1))
+    window._adb_path_setting = str(tmp_path / "nowhere" / "adb.exe")
+
+    window._get_adb()
+
+    assert (opened, downloaded) == ([1], [])
+    assert "nowhere" in window.statusBar().currentMessage()
+
+
+def test_get_adb_with_no_configured_path_downloads(window, monkeypatch):
+    opened, downloaded = [], []
+    monkeypatch.setattr(window, "_open_settings", lambda: opened.append(1))
+    monkeypatch.setattr(window, "_download_adb_from_settings", lambda: downloaded.append(1))
+    window._adb_path_setting = ""
+
+    window._get_adb()
+
+    assert (opened, downloaded) == ([], [1])
+
+
+def test_missing_adb_without_this_pc_says_to_install_it(window, monkeypatch):
+    import zlog.ui.main_window as mw
+
+    monkeypatch.setattr(mw, "is_supported", lambda: False)
+    window._adb_missing_reported = False
+
+    window._on_device_list_failed("adb not found", missing=True, user_initiated=False)
+
+    assert window.statusBar().currentMessage() == "Install adb to capture from Android devices."
+
+
+def test_changing_the_adb_path_checks_for_adb_again(window, monkeypatch):
+    import zlog.ui.main_window as mw
+
+    monkeypatch.setattr(mw, "list_devices", _fail_with_missing_adb)
+    window.refresh_devices(user_initiated=False)
+    monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: [])
+    values = window._collect_settings()
+    values["adb_path"] = "somewhere/adb"
+
+    window._apply_settings_values(values)
+
+    assert window.adb_status.isHidden()
+
+
+def _stream_while_adb_is_missing(window, monkeypatch):
+    import zlog.ui.main_window as mw
+    from zlog.ui import adb_setup_flow
+
+    monkeypatch.setattr(mw, "list_devices", _fail_with_missing_adb)
+    window.refresh_devices(user_initiated=False)
+    window._set_streaming_controls()
+    prompts = []
+    monkeypatch.setattr(adb_setup_flow, "ask_adb_setup", lambda _p: prompts.append(1) or "later")
+    monkeypatch.setattr(window, "_adb_setup_asked", False)
+    return prompts
+
+
+def test_stop_finds_an_adb_that_appeared_while_streaming(window, monkeypatch):
+    import zlog.ui.main_window as mw
+
+    prompts = _stream_while_adb_is_missing(window, monkeypatch)
+    monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: [])
+
+    window.stop_btn.click()
+
+    assert window.adb_status.isHidden()
+    assert prompts == []
+
+
+def test_stop_with_adb_still_missing_stays_quiet(window, monkeypatch):
+    prompts = _stream_while_adb_is_missing(window, monkeypatch)
+
+    window.stop_btn.click()
+
+    assert not window.adb_status.isHidden()
+    assert window.statusBar().currentMessage() == "Stopped."
+    assert prompts == []
+
+
+def test_stop_does_not_run_adb_when_it_was_not_missing(window, monkeypatch):
+    import zlog.ui.main_window as mw
+
+    monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: [])
+    window.refresh_devices(user_initiated=False)
+    ran = []
+    monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: ran.append(1) or [])
+    window._set_streaming_controls()
+
+    window.stop_btn.click()
+
+    assert ran == []
+
+
+def test_closing_the_window_does_not_look_for_adb(window, monkeypatch):
+    import zlog.ui.main_window as mw
+
+    _stream_while_adb_is_missing(window, monkeypatch)
+    ran = []
+    monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: ran.append(1) or [])
+
+    window.close()
+
+    assert ran == []

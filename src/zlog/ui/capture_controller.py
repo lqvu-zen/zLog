@@ -30,6 +30,7 @@ class CaptureController(QObject):
         # merged multi-device view, and the DBWIN capture that accompanies a
         # launched app. Kept here so detach() can never miss one.
         self.extra_readers: list = []
+        self._extra_sessions: list = []
 
     def attach(
         self,
@@ -71,6 +72,7 @@ class CaptureController(QObject):
             sess.pause_buffer = []
         else:
             self.extra_readers.append(reader)
+            self._extra_sessions.append(sess)
         return reader
 
     def detach(self, sess) -> None:
@@ -83,6 +85,7 @@ class CaptureController(QObject):
         for reader in self.extra_readers:
             reader.stop()
         self.extra_readers = []
+        self._extra_sessions = []
         sess.stream_label = ""
         sess.paused = False
         sess.pause_buffer = []
@@ -91,3 +94,6 @@ class CaptureController(QObject):
     def streaming(self) -> bool:
         """Whether any extra reader is running (the merged view's test for 'busy')."""
         return bool(self.extra_readers)
+
+    def has_extras(self, sess) -> bool:
+        return any(owner is sess for owner in self._extra_sessions)

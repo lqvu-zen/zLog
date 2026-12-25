@@ -10,6 +10,7 @@ itself, and never writes to `THEMES`/settings; the caller does that with
 
 from __future__ import annotations
 
+import math
 from dataclasses import fields, replace
 
 from PySide6.QtGui import QColor
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QInputDialog,
+    QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
@@ -29,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from zlog.core.contrast import MIN_CONTROL_RATIO, ratio
 from zlog.core.theme import BUILTIN_THEME_NAMES, Theme
 from zlog.core.theme_io import HEX_RE
 
@@ -59,11 +62,27 @@ _GENERAL_FIELDS = [
     ("selection_bg", "Selected row background"),
     ("selection_text", "Selected row text"),
     ("row_hover_bg", "Hovered row background"),
+    ("field_border", "Field border"),
+    ("focus_border", "Focused field border"),
 ]
 
-assert {f for f, _ in _GENERAL_FIELDS} | {"level_colors", "level_text", "name"} == {
+assert {f for f, _ in _GENERAL_FIELDS} | {"level_colors", "level_text", "name", "radius"} == {
     f.name for f in fields(Theme)
-}  # every Theme field is either general, one of the two per-level dicts, or the name
+}  # every Theme field is general, a per-level dict, the name, or the row-less radius
+
+
+def field_border_warning(theme: Theme) -> str:
+    lowest, background = min(
+        (ratio(theme.field_border, theme.window), "window"),
+        (ratio(theme.field_border, theme.base), "table"),
+    )
+    if lowest >= MIN_CONTROL_RATIO:
+        return ""
+    shown = math.floor(lowest * 10) / 10
+    return (
+        f"Warning: field border contrast is {shown:.1f}:1 against the {background} background;"
+        f" {MIN_CONTROL_RATIO:g}:1 is needed to see it."
+    )
 
 
 class _ColorRow(QWidget):
@@ -150,9 +169,14 @@ class ThemeEditorDialog(QDialog):
         self.buttons.accepted.connect(self._save)
         self.buttons.rejected.connect(self._cancel)
 
+        self.contrast_label = QLabel()
+        self.contrast_label.setWordWrap(True)
+
         layout = QVBoxLayout(self)
         layout.addWidget(scroll)
+        layout.addWidget(self.contrast_label)
         layout.addWidget(self.buttons)
+        self._refresh_contrast()
 
     def _add_row(self, form: QFormLayout, field_name: str, label: str, value: str) -> None:
         row = _ColorRow(value, lambda v, f=field_name: self._set(f, v))
@@ -164,8 +188,14 @@ class ThemeEditorDialog(QDialog):
         self._rows[f"{field_name}.{key}"] = row
         form.addRow(_LEVEL_LABELS[key], row)
 
+    def _refresh_contrast(self) -> None:
+        warning = field_border_warning(self._theme)
+        self.contrast_label.setText(warning)
+        self.contrast_label.setVisible(bool(warning))
+
     def _set(self, field_name: str, value: str) -> None:
         self._theme = replace(self._theme, **{field_name: value})
+        self._refresh_contrast()
         self._on_preview(self._theme)
 
     def _set_dict(self, field_name: str, key: str, value: str) -> None:
@@ -183,6 +213,7 @@ class ThemeEditorDialog(QDialog):
                 row.set_color(getattr(self._base, parent)[key])
             else:
                 row.set_color(getattr(self._base, field_name))
+        self._refresh_contrast()
 
     def _cancel(self) -> None:
         self._on_preview(self._base)  # undo any live preview

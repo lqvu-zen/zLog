@@ -812,8 +812,9 @@ def test_goto_severity_next_prev_and_wrap(window):
 def test_splitter_state_roundtrips(window):
     getter = next(g for k, g, _ in window._settings_specs() if k == "splitter_state")
     setter = next(s for k, _, s in window._settings_specs() if k == "splitter_state")
-    saved = getter()
-    assert isinstance(saved, str) and saved  # non-empty base64
+    assert getter() == ""
+    window.detail_pane.expand()
+    saved = bytes(window._splitter.saveState().toBase64()).decode("ascii")
     setter(saved)  # restores without error
     assert getter() == saved  # round-trips
     setter("")  # empty is a harmless no-op

@@ -2,6 +2,7 @@
 
 import pytest
 
+from zlog.core.contrast import MIN_CONTROL_RATIO, ratio
 from zlog.core.theme import Theme
 from zlog.ui.theme import DARK, LIGHT, THEMES, build_stylesheet, register_theme
 
@@ -16,7 +17,7 @@ def test_every_theme_has_complete_hex_palette():
     hex_fields = (
         "window text base alt_base header muted meta_text search_error "
         "search_highlight inline_match bookmark button_hover button_pressed "
-        "selection_bg selection_text row_hover_bg"
+        "selection_bg selection_text row_hover_bg field_border focus_border"
     ).split()
     for theme in THEMES.values():
         for field in hex_fields:
@@ -115,3 +116,67 @@ def test_checkbox_indicator_has_checked_state():
         assert "QCheckBox::indicator" in qss
         assert "QCheckBox::indicator:checked" in qss
         assert theme.selection_bg in qss  # checked fill uses the accent
+
+
+@pytest.mark.parametrize("theme", THEMES.values(), ids=lambda theme: theme.name)
+@pytest.mark.parametrize("border", ["field_border", "focus_border"])
+@pytest.mark.parametrize("background", ["window", "base"])
+def test_field_borders_stand_out_in_every_theme(theme, border, background):
+    assert ratio(getattr(theme, border), getattr(theme, background)) >= MIN_CONTROL_RATIO
+
+
+@pytest.mark.parametrize("theme", THEMES.values(), ids=lambda theme: theme.name)
+def test_stylesheet_paints_the_field_border_and_focus_border(qapp, theme):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import (
+        QComboBox,
+        QLineEdit,
+        QPlainTextEdit,
+        QSpinBox,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    previous = qapp.styleSheet()
+    window = QWidget()
+    window.setFocusPolicy(Qt.StrongFocus)
+    layout = QVBoxLayout(window)
+    fields = [QLineEdit(), QComboBox(), QSpinBox(), QPlainTextEdit()]
+    for field in fields:
+        layout.addWidget(field)
+    window.resize(300, 300)
+    try:
+        qapp.setStyleSheet(build_stylesheet(theme))
+        window.show()
+        window.activateWindow()
+        for field in fields:
+            window.setFocus()
+            qapp.processEvents()
+            middle = field.width() // 2
+            assert field.grab().toImage().pixelColor(middle, 0) == QColor(theme.field_border)
+            field.setFocus()
+            qapp.processEvents()
+            focused = field.grab().toImage()
+            assert focused.pixelColor(middle, 0) == QColor(theme.focus_border)
+            assert focused.pixelColor(middle, 1) == QColor(theme.focus_border)
+    finally:
+        window.close()
+        qapp.setStyleSheet(previous)
+
+
+def test_invalid_regex_tint_keeps_the_field_border(qapp):
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QLineEdit
+
+    previous = qapp.styleSheet()
+    field = QLineEdit()
+    field.resize(200, 30)
+    try:
+        qapp.setStyleSheet(build_stylesheet(DARK))
+        field.setStyleSheet(f"QLineEdit {{ background-color: {DARK.search_error}; }}")
+        image = field.grab().toImage()
+        assert image.pixelColor(100, 0) == QColor(DARK.field_border)
+        assert image.pixelColor(100, 15) == QColor(DARK.search_error)
+    finally:
+        qapp.setStyleSheet(previous)

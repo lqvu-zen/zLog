@@ -352,6 +352,7 @@ class LogTableModel(QAbstractTableModel):
         """Fold/unfold one trace (a header row with frames)."""
         if self.frame_count(header_row) == 0:
             return
+        self.layoutAboutToBeChanged.emit()
         if header_row in self._folded:
             self._folded.discard(header_row)
         else:
@@ -359,11 +360,13 @@ class LogTableModel(QAbstractTableModel):
         self.layoutChanged.emit()
 
     def fold_all(self) -> None:
+        self.layoutAboutToBeChanged.emit()
         self._folded = set(self._header_frames)
         self.layoutChanged.emit()
 
     def unfold_all(self) -> None:
         if self._folded:
+            self.layoutAboutToBeChanged.emit()
             self._folded = set()
             self.layoutChanged.emit()
 

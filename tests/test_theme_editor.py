@@ -81,3 +81,37 @@ def test_save_cancelled_leaves_dialog_open(qapp, monkeypatch):
     dlg._save()
     assert dlg.result_theme is None
     assert dlg.result() == 0  # neither Accepted nor Rejected yet
+
+
+def test_faint_field_border_warns_and_a_strong_one_clears_it(qapp):
+    dlg = ThemeEditorDialog(LIGHT, lambda t: None)
+    assert dlg.contrast_label.isHidden()
+    dlg._rows["field_border"].set_color("#9aa0a6")
+    assert not dlg.contrast_label.isHidden()
+    assert dlg.contrast_label.text() == (
+        "Warning: field border contrast is 2.3:1 against the window background;"
+        " 3:1 is needed to see it."
+    )
+    dlg._rows["field_border"].set_color("#444444")
+    assert dlg.contrast_label.isHidden()
+
+
+def test_contrast_warning_follows_the_backgrounds_and_revert(qapp):
+    dlg = ThemeEditorDialog(LIGHT, lambda t: None)
+    dlg._rows["base"].set_color(LIGHT.field_border)
+    assert "1.0:1 against the table background" in dlg.contrast_label.text()
+    dlg._revert()
+    assert dlg.contrast_label.isHidden()
+
+
+def test_contrast_warning_shows_on_open_and_never_blocks_save(qapp, monkeypatch):
+    from dataclasses import replace
+
+    from PySide6.QtWidgets import QInputDialog
+
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Faint", True))
+    dlg = ThemeEditorDialog(replace(LIGHT, field_border="#eeeeee"), lambda t: None)
+    assert not dlg.contrast_label.isHidden()
+    dlg._save()
+    assert dlg.result() == QDialog.Accepted
+    assert dlg.result_theme.field_border == "#eeeeee"

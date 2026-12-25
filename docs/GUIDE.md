@@ -36,6 +36,7 @@ PC** in the device box; see "Debugging a Windows app" below).
   sessions, and export; View holds commands and navigation (clear filters, problems,
   bookmarks, zoom, presets, tag summary); **Settings…** opens the preferences dialog.
 - A **Saved Filters** sidebar (left) lists your saved query presets for one-click use.
+  It stays hidden until you save your first filter.
 - **View → Restore Tabs on Launch** brings back the tabs you had open — each file
   reopened with its query and app filter. A file that's since moved is skipped
   quietly. Live captures aren't resumed: a streaming tab returns as an empty tab
@@ -175,7 +176,7 @@ highlighting a tag with a color.
 
 An invalid regex tints the query bar and keeps your previous filter. The status bar
 shows how many lines are visible (e.g. *Showing 8 of 26 lines*) plus a per-level
-tally. Press **Clear Filters** (in the **View** menu) or empty the query to show everything.
+tally, each count behind its level's colored letter; hover it for the level names. Press **Clear Filters** (in the **View** menu) or empty the query to show everything.
 
 Filtering by tag or any field works the same way:
 
@@ -226,15 +227,18 @@ Switch between **Light**, **Dark**, **Solarized Dark**, and **Monokai** in
 Click **Edit theme…** next to the picker to open the theme editor: swatches for
 every color (grouped into General / Level backgrounds / Level text) with a hex
 field beside each one. Edits repaint the log immediately so you can see the
-result before committing to it; **Revert** undoes everything back to the theme
+result before committing to it. A warning appears if the field border is too faint
+against the background to be seen; you can still save. **Revert** undoes everything back to the theme
 you opened the editor with, and **Cancel** discards the whole live preview.
 **Save** asks for a name (rejecting one that collides with a built-in theme)
 and adds it to the theme picker, persisted across launches like the built-ins.
 
 ## Reading, bookmarking, and zoom
 
-- Select a line to see its full, word-wrapped text in the detail pane. Selecting text
-  there and pressing **Ctrl+C** copies just that selection.
+- Select a line to see its full, word-wrapped text in the detail pane. Until then the
+  pane is a slim **Details** bar, so the log gets the height; selecting a line (or
+  clicking the bar) opens it. A height you drag the divider to is remembered.
+  Selecting text there and pressing **Ctrl+C** copies just that selection.
 - **Ctrl+B** bookmarks the selected line (a colored marker appears);
   **Ctrl+F2 / Ctrl+Shift+F2** jump between bookmarks (**View** menu).
 - **Ctrl+= / Ctrl+- / Ctrl+0** zoom the text in, out, and back to default
@@ -268,7 +272,9 @@ preset with your current (edited) query — so you can tweak a loaded filter and
 the change back. It returns to **Save** when you **Clear filters** or empty the query
 bar. You can also save from **View → Filter Presets → Save current filter as…**.
 
-The **Saved Filters** sidebar lists your presets: double-click one to apply it, or
+The **Saved Filters** sidebar appears with your first saved filter; open or close it
+any time with **View → Saved Filters**, and your choice is remembered. It lists your
+presets: double-click one to apply it, or
 **right-click** for **Apply / Clone… / Edit… / Rename… / Delete** (right-click empty
 space for **Add…**). *Add…* opens a Name + Query editor pre-filled with your current
 filter; *Clone…* duplicates the clicked preset (seeded with its query and a "‹name›
@@ -323,7 +329,9 @@ picks buffers, and `--dump N` starts from the last N lines. (`proc:` and
 
 ## Troubleshooting
 
-- **"adb not found"** — only matters if you're capturing an Android device;
+- **"adb not found"** — only matters if you're capturing an Android device. The
+  empty log view offers **Get adb…**, **Capture this PC** (Windows) and **Open a
+  log…**, and the status bar keeps a **Get adb…** link until adb is found. Either
   install platform-tools and add `adb` to your PATH, or let zLog fetch it for
   you: the first time you press **Refresh**, **Connect…**, or **Capture
   dumpsys…** with no adb anywhere, zLog offers to download it (Windows only —

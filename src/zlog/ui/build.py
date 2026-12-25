@@ -32,12 +32,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from zlog.ui.detail_pane import DetailPane
+from zlog.ui.empty_state import CAPTURE_PC, GET_ADB, OPEN_LOG, EmptyState
 from zlog.ui.filter_chips import FilterChipBar
 from zlog.ui.heat_scrollbar import HeatScrollBar
 from zlog.ui.histogram_bar import HistogramBar
+from zlog.ui.level_summary_widget import LevelSummaryWidget
 from zlog.ui.log_delegate import LogItemDelegate
 from zlog.ui.log_header_bar import LogHeaderBar
 from zlog.ui.log_model import COLUMNS
+from zlog.ui.presets_dock import PresetsDock
 from zlog.ui.query_line_edit import QueryLineEdit
 from zlog.ui.table_view import LogTableView
 
@@ -191,12 +195,15 @@ def build_widgets(win) -> None:
     win.clear_filters_btn = QPushButton("Clear filters")
     win.clear_filters_btn.setToolTip("Reset all filters (level, search, tag, app, time…)")
 
-    win.count_label = QLabel("0 lines")
-    win.presets_list = QListWidget()
-    win.presets_list.setToolTip("Double-click to apply; right-click to Add/Edit/Rename/Delete")
-    win.presets_list.setContextMenuPolicy(Qt.CustomContextMenu)
-    win.preset_preview = QLabel("")
-    win.preset_preview.setWordWrap(True)
+    win.count_label = LevelSummaryWidget(LEVEL_NAMES)
+    win.adb_status = QPushButton("adb not found · Get adb…")
+    win.adb_status.setObjectName("linkButton")
+    win.adb_status.setAccessibleName("adb not found, get adb")
+    win.adb_status.setAutoDefault(False)
+    win.adb_status.hide()
+    win.presets_dock = PresetsDock(win)
+    win.presets_list = win.presets_dock.presets_list
+    win.preset_preview = win.presets_dock.preset_preview
     win.spark_label = QLabel("")
     win.spark_label.setToolTip("Error rate over the last 500 lines")
     win.incident_label = QLabel("")
@@ -237,7 +244,7 @@ def build_layout(win) -> None:
     # The header strip must scroll with nothing (it's not part of the table) but
     # sit directly above it, so both live in one small container widget that
     # takes pane 0 of the splitter — a drop-in swap for win.table alone, since
-    # the splitter's setStretchFactor/setSizes below are index-based.
+    # the splitter's setStretchFactor below is index-based.
     table_pane = QWidget()
     table_pane_layout = QVBoxLayout(table_pane)
     table_pane_layout.setContentsMargins(0, 0, 0, 0)
@@ -245,10 +252,9 @@ def build_layout(win) -> None:
     table_pane_layout.addWidget(win.log_header)
     table_pane_layout.addWidget(win.table)
     win._splitter.addWidget(table_pane)
-    win._splitter.addWidget(win.detail)
+    win.detail_pane = DetailPane(win._splitter, win.detail)
     win._splitter.setStretchFactor(0, 1)
     win._splitter.setStretchFactor(1, 0)
-    win._splitter.setSizes([520, 150])
 
     # Compact glyph buttons for the stream/device actions.
     for btn, glyph, tip in (
@@ -353,17 +359,8 @@ def build_layout(win) -> None:
     container.setLayout(layout)
     win.setCentralWidget(container)
 
-    panel = QWidget()
-    panel_layout = QVBoxLayout(panel)
-    panel_layout.setContentsMargins(6, 6, 6, 6)
-    panel_layout.addWidget(QLabel("Saved Filters"))
-    panel_layout.addWidget(win.presets_list)
-    panel_layout.addWidget(win.preset_preview)
     # Manage presets from the list's right-click menu (Add/Edit/Rename/Delete);
     # double-click applies. Save/Update the current filter uses the filter-row button.
-    win.presets_dock = QDockWidget("Saved Filters", win)
-    win.presets_dock.setObjectName("presetsDock")
-    win.presets_dock.setWidget(panel)
     win.addDockWidget(Qt.LeftDockWidgetArea, win.presets_dock)
 
     # Bookmarks dock (right side): navigable, labelable landmarks. Hidden by
@@ -391,9 +388,22 @@ def build_layout(win) -> None:
     win.bookmarks_dock.hide()
     win.model.bookmarksChanged.connect(win._rebuild_bookmarks_list)
     win.setStatusBar(QStatusBar())
+    win.statusBar().addPermanentWidget(win.adb_status)
     win.statusBar().addPermanentWidget(win.incident_label)
     win.statusBar().addPermanentWidget(win.spark_label)
     win.statusBar().addPermanentWidget(win.count_label)
+    _build_empty_state(win)
+
+
+def _build_empty_state(win) -> None:
+    win.empty_state = EmptyState(
+        win.table.viewport(), win._get_adb, win.capture_debug_output, win.open_log
+    )
+    previous = win.table
+    for action in (GET_ADB, CAPTURE_PC, OPEN_LOG):
+        button = win.empty_state.buttons[action]
+        QWidget.setTabOrder(previous, button)
+        previous = button
 
 
 def _vsep() -> QFrame:

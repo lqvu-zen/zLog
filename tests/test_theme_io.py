@@ -1,3 +1,5 @@
+import pytest
+
 from zlog.core.theme import LIGHT
 from zlog.core.theme_io import is_valid_hex, theme_from_dict, theme_to_dict
 
@@ -63,3 +65,43 @@ def test_blank_name_falls_back_to_base_name():
     data["name"] = "   "
     theme = theme_from_dict(data, base=LIGHT)
     assert theme.name == LIGHT.name
+
+
+def _theme_saved_before_border_tokens(**overrides):
+    data = theme_to_dict(LIGHT) | overrides
+    for key in ("field_border", "focus_border", "radius"):
+        del data[key]
+    return data
+
+
+def test_old_theme_borrows_borders_from_its_own_colors():
+    data = _theme_saved_before_border_tokens(muted="#111111", selection_bg="#222222")
+    theme = theme_from_dict(data, base=LIGHT)
+    assert theme.field_border == "#111111"
+    assert theme.focus_border == "#222222"
+    assert theme.radius == 6
+
+
+def test_borders_fall_back_to_base_when_the_borrowed_color_is_bad():
+    data = _theme_saved_before_border_tokens(muted="nope", selection_bg=7)
+    theme = theme_from_dict(data, base=LIGHT)
+    assert theme.field_border == LIGHT.field_border
+    assert theme.focus_border == LIGHT.focus_border
+
+
+def test_saved_border_tokens_win_over_the_borrowed_colors():
+    data = theme_to_dict(LIGHT) | {
+        "muted": "#111111",
+        "field_border": "#333333",
+        "focus_border": "#444",
+        "radius": 0,
+    }
+    theme = theme_from_dict(data, base=LIGHT)
+    assert (theme.field_border, theme.focus_border, theme.radius) == ("#333333", "#444", 0)
+
+
+@pytest.mark.parametrize("radius", ["x", True, -1, 2.5, None])
+def test_bad_radius_falls_back_to_base(radius):
+    theme = theme_from_dict(theme_to_dict(LIGHT) | {"radius": radius}, base=LIGHT)
+    assert theme.radius == 6
+    assert type(theme.radius) is int

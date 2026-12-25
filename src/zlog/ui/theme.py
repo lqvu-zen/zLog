@@ -26,11 +26,16 @@ __all__ = [
     "LIGHT",
     "MONOKAI",
     "SOLARIZED_DARK",
+    "SPACING_MD",
+    "SPACING_SM",
     "THEMES",
     "Theme",
     "build_stylesheet",
     "register_theme",
 ]
+
+SPACING_SM = 4
+SPACING_MD = 10
 
 
 def register_theme(theme: Theme) -> None:
@@ -41,6 +46,62 @@ def register_theme(theme: Theme) -> None:
     if theme.name in BUILTIN_THEME_NAMES:
         raise ValueError(f"{theme.name!r} is a built-in theme name")
     THEMES[theme.name] = theme
+
+
+def _arrow_fill(color: str, *, up: bool) -> str:
+    apex = "cx:0.5, cy:0, angle:225" if up else "cx:0.5, cy:1, angle:45"
+    return (
+        f"qconicalgradient({apex}, stop:0 {color}, stop:0.25 {color},"
+        " stop:0.2501 transparent, stop:1 transparent)"
+    )
+
+
+def _field_rules(theme: Theme) -> str:
+    down = _arrow_fill(theme.text, up=False)
+    down_disabled = _arrow_fill(theme.muted, up=False)
+    up = _arrow_fill(theme.text, up=True)
+    up_disabled = _arrow_fill(theme.muted, up=True)
+    return (
+        f"QLineEdit, QComboBox, QSpinBox, QPlainTextEdit {{ background-color: {theme.base};\n"
+        f"    color: {theme.text}; border: 1px solid {theme.field_border};\n"
+        f"    border-radius: {theme.radius}px; padding: 3px 4px; }}\n"
+        f"QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{\n"
+        f"    border: 2px solid {theme.focus_border}; padding: 2px 3px; }}\n"
+        f"QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled,\n"
+        f"QPlainTextEdit:disabled {{ color: {theme.muted}; }}\n"
+        f"QComboBox QLineEdit, QSpinBox QLineEdit,\n"
+        f"QComboBox QLineEdit:focus, QSpinBox QLineEdit:focus {{\n"
+        f"    border: none; padding: 0; background: transparent; }}\n"
+        f"QComboBox::drop-down {{ border: none; width: 18px; }}\n"
+        f"QSpinBox::up-button, QSpinBox::down-button {{ border: none;\n"
+        f"    background: transparent; width: 16px; }}\n"
+        f"QComboBox::down-arrow, QSpinBox::down-arrow {{ image: none; width: 8px; height: 4px;\n"
+        f"    background: {down}; }}\n"
+        f"QComboBox::down-arrow:disabled, QSpinBox::down-arrow:disabled {{\n"
+        f"    background: {down_disabled}; }}\n"
+        f"QSpinBox::up-arrow {{ image: none; width: 8px; height: 4px; background: {up}; }}\n"
+        f"QSpinBox::up-arrow:disabled {{ background: {up_disabled}; }}\n"
+    )
+
+
+def _text_button_rules(theme: Theme) -> str:
+    return (
+        f"QDialog QPushButton {{ border-radius: {theme.radius}px; }}\n"
+        f"QPushButton#linkButton {{ background: transparent; color: {theme.text};\n"
+        f"    text-decoration: underline; border: 1px solid transparent;\n"
+        f"    border-radius: {theme.radius}px; padding: 4px; }}\n"
+        f"QPushButton#detailHeader {{ background-color: {theme.header}; color: {theme.text};\n"
+        f"    text-align: left; border: 1px solid transparent;\n"
+        f"    border-radius: {theme.radius}px; padding: 4px; }}\n"
+        f"QPushButton#linkButton:hover, QPushButton#detailHeader:hover {{\n"
+        f"    background-color: {theme.button_hover}; }}\n"
+        f"QPushButton#linkButton:pressed, QPushButton#detailHeader:pressed {{\n"
+        f"    background-color: {theme.button_pressed}; }}\n"
+        f"QPushButton#linkButton:focus, QPushButton#detailHeader:focus {{\n"
+        f"    border-color: {theme.focus_border}; }}\n"
+        f"QPushButton#linkButton:disabled, QPushButton#detailHeader:disabled {{\n"
+        f"    color: {theme.muted}; }}\n"
+    )
 
 
 def build_stylesheet(theme: Theme) -> str:
@@ -61,7 +122,7 @@ def build_stylesheet(theme: Theme) -> str:
         f"    color: {theme.selection_text}; }}\n"
         f"QHeaderView::section {{ background-color: {theme.header}; color: {theme.text};\n"
         f"    border: 0px; padding: 2px 6px; }}\n"
-        f"QLineEdit, QComboBox {{ background-color: {theme.base}; color: {theme.text}; }}\n"
+        f"{_field_rules(theme)}"
         f"QComboBox QAbstractItemView {{ background-color: {theme.base}; color: {theme.text}; }}\n"
         # Same fixed-color caveat as the table: once the item view has an explicit
         # `color`, Qt stops swapping it for the highlighted row, so the OS-painted
@@ -82,6 +143,7 @@ def build_stylesheet(theme: Theme) -> str:
         f"QPushButton:hover {{ background-color: {theme.button_hover}; }}\n"
         f"QPushButton:pressed {{ background-color: {theme.button_pressed}; }}\n"
         f"QPushButton:disabled {{ color: {theme.muted}; }}\n"
+        f"{_text_button_rules(theme)}"
         # A bare QTabBar (no QTabWidget pane) renders its selected tab as a
         # floating bordered pill in the native style — which looks like a stray
         # text box when there's only one tab. Flatten tabs to an underline style
@@ -99,6 +161,8 @@ def build_stylesheet(theme: Theme) -> str:
         f"    color: {theme.muted}; padding: 0; font-weight: bold; }}\n"
         f"QPushButton#newTabButton:hover {{ color: {theme.text};\n"
         f"    background-color: {theme.button_hover}; }}\n"
+        f"QLabel#hintLabel {{ background: transparent; color: {theme.meta_text};\n"
+        f"    padding: 4px; }}\n"
         f"QMenuBar, QMenu {{ background-color: {theme.window}; color: {theme.text}; }}\n"
         f"QStatusBar {{ color: {theme.text}; }}\n"
         # Styling the indicator's border replaces Qt's native check glyph, so the

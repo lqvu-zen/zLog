@@ -11,6 +11,8 @@ colors:
   window: "#f3f3f3"
   header: "#e8e8e8"
   muted: "#9aa0a6"
+  field-border: "#80868b"
+  focus-border: "#2b6cdb"
 typography:
   body:
     fontFamily: Consolas, Cascadia Mono, SF Mono, Menlo, DejaVu Sans Mono, Courier New
@@ -19,6 +21,7 @@ typography:
     lineHeight: 1.2
 rounded:
   sm: 3px
+  md: 6px
 spacing:
   sm: 4px
   md: 10px
@@ -27,6 +30,11 @@ components:
     backgroundColor: "{colors.header}"
     textColor: "{colors.on-surface}"
     padding: "3px 10px"
+  field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.md}"
+    padding: "3px 4px"
   log-row-selected:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
@@ -45,7 +53,7 @@ A tool for people who read logs all day. The log table dominates the window; con
 
 ## Colors
 
-`primary` is the selection and checked accent. `error` marks errors and is never the only signal: the level letter carries the same meaning. Warning, error and fatal rows have a tint; every level has its own text color. A new color is a new `Theme` field, set in all four themes.
+`primary` is the selection and checked accent. `error` marks errors and is never the only signal: the level letter carries the same meaning. Warning, error and fatal rows have a tint; every level has its own text color. `field-border` edges every field and `focus-border` the focused one; both hold at least 3:1 against `window` and `surface` in every built-in theme. A new color is a new `Theme` field, set in all four themes.
 
 ## Typography
 
@@ -57,11 +65,11 @@ A device bar over a full-width filter row, a tab strip, the log table, an option
 
 ## Shapes
 
-`sm` on checkboxes and scrollbar handles. Other controls are square-edged.
+`md` on fields, dialog buttons, link buttons and the detail pane. `sm` on checkboxes and scrollbar handles. Buttons in the main window are square-edged.
 
 ## Components
 
-Buttons: a 1px `muted` border, with hover, pressed and disabled states. Tabs: flat, underlined in `primary` when selected. Log rows: hover and selected states from the theme. Scrollbar: visible handle over a `header` groove with error ticks. Checkbox: filled `primary` when checked.
+Fields: a 1px `field-border`, 2px `focus-border` when focused with the padding reduced by 1px so nothing moves. Buttons: a 1px `muted` border, with hover, pressed and disabled states. Tabs: flat, underlined in `primary` when selected. Log rows: hover and selected states from the theme. Scrollbar: visible handle over a `header` groove with error ticks. Checkbox: filled `primary` when checked.
 
 ## Do's and Don'ts
 

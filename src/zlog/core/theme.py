@@ -33,6 +33,9 @@ class Theme:
     selection_bg: str  # selected log row background
     selection_text: str  # selected log row text
     row_hover_bg: str  # hovered (not selected) log row background
+    field_border: str
+    focus_border: str
+    radius: int
 
 
 LIGHT = Theme(
@@ -62,6 +65,9 @@ LIGHT = Theme(
     selection_bg="#2b6cdb",
     selection_text="#ffffff",
     row_hover_bg="#dbe9fb",
+    field_border="#80868b",
+    focus_border="#2b6cdb",
+    radius=6,
 )
 
 DARK = Theme(
@@ -91,6 +97,9 @@ DARK = Theme(
     selection_bg="#2f6fbf",
     selection_text="#ffffff",
     row_hover_bg="#37475c",
+    field_border="#8a8a8a",
+    focus_border="#2f6fbf",
+    radius=6,
 )
 
 
@@ -121,6 +130,9 @@ SOLARIZED_DARK = Theme(
     selection_bg="#268bd2",
     selection_text="#fdf6e3",
     row_hover_bg="#0a3a48",
+    field_border="#6c8289",
+    focus_border="#268bd2",
+    radius=6,
 )
 
 MONOKAI = Theme(
@@ -150,6 +162,9 @@ MONOKAI = Theme(
     selection_bg="#66d9ef",
     selection_text="#272822",
     row_hover_bg="#3e3d32",
+    field_border="#807c6a",
+    focus_border="#66d9ef",
+    radius=6,
 )
 
 THEMES: dict[str, Theme] = {

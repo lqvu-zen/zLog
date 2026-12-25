@@ -88,6 +88,10 @@ def _parse_cli(argv):
     return parser.parse_known_args(argv[1:])
 
 
+def apply_base_style(app: QApplication) -> None:
+    app.setStyle("Fusion")
+
+
 def main() -> int:
     args, leftover = _parse_cli(sys.argv)
     if args.tail:
@@ -97,6 +101,7 @@ def main() -> int:
         return run_tail(args.serial, args.filter_text, args.adb_path, buffers, args.dump)
 
     app = QApplication(sys.argv[:1] + leftover)
+    apply_base_style(app)
     # Names give QStandardPaths a proper per-user config dir for settings + the log.
     app.setApplicationName("zlog")
     app.setOrganizationName("zlog")

@@ -16,6 +16,9 @@ Scenarios:
     regex-search    rows matched by a regular expression
     opened          a log loaded from saved threadtime text
     dark            the Dark theme applied to a populated table
+    first-run       a fresh profile, then the Saved Filters dock empty and filled
+    no-adb          adb missing: idle, capturing and disconnected
+    dark-fields     fields in every theme, at rest, focused and invalid
 
 Screenshots are written to ``../screenshots/`` next to this script.
 
@@ -30,6 +33,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -57,7 +61,8 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(errors="replace")
     sys.stderr.reconfigure(errors="replace")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402  (after env setup)
+from PySide6.QtCore import QObject, Signal  # noqa: E402  (after env setup)
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from zlog.core.devices import Device  # noqa: E402
 from zlog.core.models import LogEntry  # noqa: E402
@@ -776,8 +781,78 @@ def scenario_guide_package(window: MainWindow) -> None:
     _shot(window, "guide-package")
 
 
+class _StubReader(QObject):
+    batch_ready = Signal(list)
+    error = Signal(str)
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def isRunning(self) -> bool:
+        return True
+
+
+def scenario_first_run(window: MainWindow) -> None:
+    _shot(window, "first-run")
+    window.presets_dock.show()
+    _shot(window, "first-run-dock-empty")
+    window._presets = [
+        {"name": "Crashes", "query": "level:E tag:AndroidRuntime"},
+        {"name": "A very long saved filter name " * 7, "query": "level:W"},
+    ]
+    window._rebuild_presets_list()
+    _shot(window, "first-run-dock-presets")
+
+
+def scenario_no_adb(window: MainWindow) -> None:
+    window._on_device_list_failed("adb not found", missing=True, user_initiated=False)
+    _shot(window, "no-adb")
+    window.apply_theme("Dark")
+    _shot(window, "no-adb-dark")
+    window.apply_theme("Light")
+    sess = window._active
+    window.capture.attach(sess, _StubReader(), stream_label="Debug Output")
+    window._set_streaming_controls()
+    _shot(window, "no-adb-capturing")
+    sess.want_stream = True
+    window._on_stream_ended(sess)
+    sess.reconnect_timer.stop()
+    _shot(window, "no-adb-disconnected")
+
+
+def scenario_dark_fields(window: MainWindow) -> None:
+    from dataclasses import replace
+
+    from zlog.ui.theme import THEMES
+    from zlog.ui.theme_editor import ThemeEditorDialog
+
+    _seed(window, 8)
+    window.activateWindow()
+    for name in ("Light", "Dark", "Solarized Dark", "Monokai"):
+        slug = name.lower().replace(" ", "-")
+        window.apply_theme(name)
+        window.query.clear()
+        window.table.setFocus()
+        _shot(window, f"fields-{slug}")
+        window.query.setFocus()
+        _shot(window, f"fields-{slug}-focused")
+        window._set_query_text("/(unclosed/")
+        _shot(window, f"fields-{slug}-invalid")
+    window.apply_theme("Light")
+    faint = replace(THEMES["Light"], field_border="#cccccc")
+    dialog = ThemeEditorDialog(faint, lambda _theme: None, window)
+    dialog.show()
+    _shot(dialog, "theme-editor-warning")
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
+    "first-run": scenario_first_run,
+    "no-adb": scenario_no_adb,
+    "dark-fields": scenario_dark_fields,
     "auto-hide-columns": scenario_auto_hide_columns,
     "header-process-and-wrap": scenario_header_process_and_wrap,
     "populated": scenario_populated,
@@ -835,11 +910,14 @@ def main() -> int:
         print(f"unknown scenario {name!r}; choose from: {', '.join(SCENARIOS)}")
         return 2
     app = QApplication(sys.argv[:1])
-    window = MainWindow()
-    window.resize(1100, 700)
-    window.show()
-    app.processEvents()
-    SCENARIOS[name](window)
+    app.setStyle("Fusion")
+    with tempfile.TemporaryDirectory(prefix="zlog-driver-settings-") as profile:
+        MainWindow._settings_path = lambda self: Path(profile) / "settings.json"
+        window = MainWindow()
+        window.resize(1100, 700)
+        window.show()
+        app.processEvents()
+        SCENARIOS[name](window)
     return 0
 
 

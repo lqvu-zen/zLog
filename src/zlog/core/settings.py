@@ -41,6 +41,7 @@ DEFAULTS: dict = {
     "tabs": [],  # open tabs to restore on launch (see core/tabstate.py)
     "reopen_last": False,  # reopen the most-recent log on launch
     "autosave": False,  # stream capture to disk while running (see core/autosave.py)
+    "saved_filters_open": None,
     "splitter_state": "",  # base64 QSplitter.saveState() for the log/detail divider
     "collapse": False,  # hide consecutive duplicate lines
     "watch": "",  # substring; notify when a captured line matches

@@ -119,7 +119,7 @@ def build_menus(win) -> None:
     win.details_action = QAction("Show Details", win)
     win.details_action.setCheckable(True)
     win.details_action.setChecked(True)
-    win.details_action.toggled.connect(win.detail.setVisible)
+    win.details_action.toggled.connect(win._on_details_toggled)
     win.clear_on_start_action = QAction("Clear on Start", win)
     win.clear_on_start_action.setCheckable(True)
     # Kept as `reopen_last_action` (and the `reopen_last` settings key) so existing
