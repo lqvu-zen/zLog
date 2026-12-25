@@ -116,6 +116,8 @@ The header shows what you use every minute (device, Start/Stop, app, level, filt
 
 ## Open questions
 
-- Symbols in a header popover (recommended) or in the detail pane's header? The detail pane is where traces are read, but it can be collapsed.
-- Launch App… next to Start (it starts a source) or in File?
-- Accent colour: reuse `selection_bg` (no new hue) or add a distinct `accent` per theme? Recommended: new token, defaulting to `selection_bg`.
+None. Settled on 2026-12-25 by the maintainer's "go as your recommendations":
+
+- Symbols controls go in a header popover.
+- Launch App… moves next to Start (the plan named no recommendation; the project manager's pick).
+- A new `accent` token per theme, defaulting to `selection_bg`.

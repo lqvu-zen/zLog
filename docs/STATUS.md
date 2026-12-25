@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:46 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-25 09:48 (UTC+7).
 
 ## Roles
 
@@ -32,7 +32,6 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Vu Le-Quang to do
 
 - Review `docs/BEHAVIOUR.md` and `docs/DESIGN.md`.
-- Answer the header refresh plan's three open questions.
 
 ## Open GitHub issues (checked 2026-12-25 09:26)
 
@@ -47,6 +46,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-25 09:48: **Header refresh questions settled as recommended.** Symbols in a header popover, a new `accent` theme token, Launch App… next to Start (the project manager's pick, the plan named none).
 - 2026-12-25 09:46: **Both UI refresh plans approved, and they come first.** Replaces the 09:40 line that left the header refresh Draft; chrome is still built first, one at a time.
 - 2026-12-25 09:42: **Chrome refresh questions settled as the plan recommends.** Saved Filters hidden until the first save, detail pane collapsed on first run, 6 px radius now.
 - 2026-12-25 09:40: **Chrome refresh plan approved, to be built first.** The header refresh stays Draft; both edit the theme and layout files, so one at a time.
