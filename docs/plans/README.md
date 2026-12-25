@@ -214,4 +214,4 @@ For the prioritized, cross-release picture these plans execute against, see the
 | [usable-without-adb.md](usable-without-adb.md) | Done | Bug: with no adb installed, refresh_devices returns early so "This PC" never lists and Start is dead |
 | [bundle-adb.md](bundle-adb.md) | Done | Offer to fetch adb when missing (licensing rules out bundling); README covers manual install |
 | [ui-header-refresh.md](ui-header-refresh.md) | Approved | UI review 2026-12: one primary Start/Stop, quiet header buttons, symbol row into a Symbols popup, simpler App group |
-| [ui-chrome-refresh.md](ui-chrome-refresh.md) | In progress | UI review 2026-12: visible field borders (Dark), Fusion base, Saved Filters/detail pane only when useful, adb-missing empty state |
+| [ui-chrome-refresh.md](ui-chrome-refresh.md) | Done | UI review 2026-12: visible field borders (Dark), Fusion base, Saved Filters/detail pane only when useful, adb-missing empty state |

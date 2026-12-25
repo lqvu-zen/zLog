@@ -1,6 +1,6 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** In progress (claimed 2026-12-25 13:17). Maintainer's decisions: the pane expands on mouse release; on a fold header row it also waits the double-click time; the fold crash in `ui/log_model.py` is fixed in this change. Built and reviewed (ready to commit), waiting for the maintainer's yes.
+- **Status:** Done (2026-12-25, `e16c5fb` and `68b7fcf`): the chrome refresh landed with the fold crash fix, CI green on `68b7fcf`. Maintainer's decisions: the pane expands on mouse release; on a fold header row it also waits the double-click time. Still needs a human on Windows: the look, the Saved Filters width, double-click timing, a real Get adb… download and a live This PC capture.
 - **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows); expanding on mouse release (`ui/press_gate.py`): fixes the drag selection, but the release still comes before a double-click's second press (review, offscreen); waiting the double-click time on fold headers: folding now works there, but its test stands in for `toggle_fold` because the real fold can crash the process (5 of 6 offscreen runs in the re-review).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
