@@ -1,6 +1,7 @@
 # Plan: Chrome refresh — fields you can see, panes that earn their space
 
-- **Status:** In progress
+- **Status:** stopped (2026-12-25 11:31): plan-mandated defect: the approved design's synchronous expand on selection turns a slightly moving first click near the log's bottom into a multi-line selection; parts 1 and 2 of 3 are built but uncommitted in the working tree, part 3 and review are left; see Tried
+- **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-header-refresh.md](ui-header-refresh.md) (the other half of this review); [theming-dark-mode.md](theming-dark-mode.md), [saved-filters-width.md](saved-filters-width.md), [remember-splitter.md](remember-splitter.md), [empty-state-and-polish.md](empty-state-and-polish.md), [usable-without-adb.md](usable-without-adb.md), [bundle-adb.md](bundle-adb.md); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`), which also moves to Fusion and 6 px corners
