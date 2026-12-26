@@ -44,12 +44,14 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Parked and dropped
 
 - **Parked:** `custom-log-format-preset.md` (needs sample lines), `multi-line-entries.md`.
-- **Parked:** iOS support (logs, crash reports, app files), suggested by users. If unparked: iPhones in the device picker through go-ios, logs first; nothing has been tried on an iPhone.
 - **Parked:** log formats for launched apps, with a built-in iOS syslog format; needs sample lines from an iPhone.
 - **Dropped:** ETW tracing.
 
 ## Decision log
 
+- 2026-12-26 21:26: **zLog covers iPhone support itself, with no separate tool.** Replaces the go-ios choice of 21:22. Own code or a bundled Python library is still open; the iPhone steps are not in the plan yet.
+- 2026-12-26 21:22: **The iPhone tool is go-ios.** libimobiledevice is a reference to learn from, not a second tool; whether to use a Python library as well is open.
+- 2026-12-26 21:10: **iOS device support goes into 1.5.0.** iPhones in the device picker through go-ios: logs, crash reports, app files. Unparks iOS; replaces the 20:57 parking and the 21:06 guide-recipe line. Steps being planned.
 - 2026-12-26 21:06: **iOS gets a guide recipe, not code.** Step 5 of 1.5.0: run a syslog tool through Launch App, Apple's tools for crash logs and files. iOS support stays parked.
 - 2026-12-26 21:06: **The crash reports and file explorer dialogs have no `adb` built into them.** Cheap now, a rework later; does not unpark iOS.
 - 2026-12-26 21:04: **Step 4 of 1.5.0 is a file explorer, not only copying.** Browse files and folders on the Android device, then download or copy them to the PC.
