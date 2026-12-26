@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QStatusBar,
     QTabBar,
     QTableView,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
 from zlog.ui.detail_pane import DetailPane
 from zlog.ui.empty_state import CAPTURE_PC, GET_ADB, OPEN_LOG, EmptyState
 from zlog.ui.filter_chips import FilterChipBar
+from zlog.ui.header_controls import IconButton, MatchNav, StreamButton, SymbolsButton
 from zlog.ui.heat_scrollbar import HeatScrollBar
 from zlog.ui.histogram_bar import HistogramBar
 from zlog.ui.level_summary_widget import LevelSummaryWidget
@@ -43,7 +45,9 @@ from zlog.ui.log_header_bar import LogHeaderBar
 from zlog.ui.log_model import COLUMNS
 from zlog.ui.presets_dock import PresetsDock
 from zlog.ui.query_line_edit import QueryLineEdit
+from zlog.ui.symbols_popup import SymbolsPopup
 from zlog.ui.table_view import LogTableView
+from zlog.ui.theme import SPACING_MD, THEMES
 
 # Min-level selector contents. They live here (not in main_window) because the
 # level combo is built here and nothing else referenced them.
@@ -126,36 +130,40 @@ def build_widgets(win) -> None:
     # Row 1: device + stream controls.
     win.device_box = QComboBox()
     win.device_box.setMinimumWidth(130)
-    win.refresh_btn = QPushButton("Refresh")
+    win.refresh_btn = IconButton("refresh", "Refresh devices", "Refresh devices")
     win.connect_btn = QPushButton("Wi-Fi…")
     win.connect_btn.setToolTip(
         "Add a device over Wi-Fi (adb connect host:port) — not the log stream control"
     )
-    win.start_btn = QPushButton("Start")
-    win.stop_btn = QPushButton("Stop")
+    win.stream_btn = StreamButton()
     win.pause_btn = QPushButton("Pause")
     win.pause_btn.setToolTip("Pause the view (keep capturing; new lines buffer until Resume)")
     win.pause_btn.setEnabled(False)
-    win.clear_btn = QPushButton("Clear")
+    win.clear_btn = IconButton("clear", "Clear the log view", "Clear the log view")
     win.clear_device_btn = QPushButton("Clear device")
     win.clear_device_btn.setToolTip("Wipe the device's logcat buffer (adb logcat -c)")
-    win.follow_check = QCheckBox("Follow")
-    win.follow_check.setChecked(True)
-    win.to_top_btn = QPushButton("Top")
-    win.to_top_btn.setToolTip("Scroll to the oldest line")
-    win.to_latest_btn = QPushButton("Latest")
-    win.to_latest_btn.setToolTip("Scroll to the newest line")
-    win.stop_btn.setEnabled(False)
+    win.follow_btn = QToolButton()
+    win.follow_btn.setText("Follow")
+    win.follow_btn.setCheckable(True)
+    win.follow_btn.setChecked(True)
+    win.follow_btn.setFocusPolicy(Qt.TabFocus)
+    win.follow_btn.setToolTip("Keep the newest line in view")
+    win.to_top_btn = IconButton("to-top", "Scroll to the oldest line", "Scroll to the oldest line")
+    win.to_latest_btn = IconButton(
+        "to-latest", "Scroll to the newest line", "Scroll to the newest line"
+    )
 
     # Row 2: filters.
     win.package_box = QComboBox()
     win.package_box.setEditable(True)
     win.package_box.setMinimumWidth(160)
     win.package_box.lineEdit().setPlaceholderText("App, e.g. com.example.app or myapp.exe")
-    win.load_pkgs_btn = QPushButton("Load")
-    win.load_pkgs_btn.setToolTip("List apps seen in the log and (on Windows) currently running")
-    win.apply_pkg_btn = QPushButton("Apply")
-    win.clear_pkg_btn = QPushButton("Clear app")
+    win.package_box.lineEdit().setClearButtonEnabled(True)
+    win.load_pkgs_btn = IconButton(
+        "refresh",
+        "List apps seen in the log and (on Windows) currently running",
+        "Load running apps",
+    )
     win.launch_app_btn = QPushButton("Launch App…")
     win.launch_app_btn.setToolTip(
         "Start a program and capture its console output (and its Windows "
@@ -174,14 +182,8 @@ def build_widgets(win) -> None:
     win.exclude.setPlaceholderText("Exclude…")
     win.exclude.setToolTip("Hide lines matching this term (uses the Regex/Case toggles)")
     win.exclude.setMinimumWidth(150)
-    win.match_prev_btn = QPushButton("<")
-    win.match_prev_btn.setMaximumWidth(28)
-    win.match_prev_btn.setToolTip("Previous match (Shift+F3)")
-    win.match_next_btn = QPushButton(">")
-    win.match_next_btn.setMaximumWidth(28)
-    win.match_next_btn.setToolTip("Next match (F3)")
-    win.match_label = QLabel("")
-    win.match_label.setMinimumWidth(64)
+    win.match_nav = MatchNav()
+    win.match_label = win.match_nav.label
     win.regex_check = QCheckBox("Regex")
     win.case_check = QCheckBox("Case")
     win.case_check.setToolTip("Match the search case-sensitively")
@@ -211,22 +213,19 @@ def build_widgets(win) -> None:
         "Detected crashes/ANRs — View → Next/Previous Incident to jump to one"
     )
 
-    # Symbol bar: load/clear a ProGuard/R8 mapping.txt and a native symbols
-    # directory (see docs/plans/crash-symbolication.md).
-    win.mapping_path_edit = QLineEdit()
-    win.mapping_path_edit.setReadOnly(True)
-    win.mapping_path_edit.setPlaceholderText("No mapping.txt loaded")
-    win.load_mapping_btn = QPushButton("Load…")
-    win.clear_mapping_btn = QPushButton("Clear")
-    win.symbols_dir_edit = QLineEdit()
-    win.symbols_dir_edit.setReadOnly(True)
-    win.symbols_dir_edit.setPlaceholderText("No native symbols loaded")
-    win.load_symbols_btn = QPushButton("Load…")
-    win.clear_symbols_btn = QPushButton("Clear")
-    win.symbolicate_check = QCheckBox("Symbolicate")
-    win.symbolicate_check.setChecked(True)
-    win.symbolicate_check.setToolTip(
-        "Deobfuscate/symbolicate crash traces using the loaded mapping/symbols"
+    win.symbols_popup = SymbolsPopup(win)
+    win.mapping_path_edit = win.symbols_popup.mapping_path_edit
+    win.load_mapping_btn = win.symbols_popup.load_mapping_btn
+    win.clear_mapping_btn = win.symbols_popup.clear_mapping_btn
+    win.symbols_dir_edit = win.symbols_popup.symbols_dir_edit
+    win.load_symbols_btn = win.symbols_popup.load_symbols_btn
+    win.clear_symbols_btn = win.symbols_popup.clear_symbols_btn
+    win.symbolicate_check = win.symbols_popup.symbolicate_check
+    win.symbols_btn = SymbolsButton()
+    win.symbols_btn.setFocusPolicy(Qt.TabFocus)
+    win.symbols_btn.clicked.connect(lambda: win.symbols_popup.open_below(win.symbols_btn))
+    win.symbols_popup.loaded_changed.connect(
+        lambda _loaded: win.symbols_btn.set_loaded(win.symbols_popup.loaded_summary())
     )
 
     # Single query bar, parsed into the filters.
@@ -236,6 +235,20 @@ def build_widgets(win) -> None:
     # Context-aware autocomplete (keys / level names / live tag+pid+proc values).
     # Replaces the old whole-line history completer; the query bar owns its own.
     win.query.set_context_provider(win._completion_context)
+    win.query.set_trailing_widget(win.match_nav)
+
+    win.themed_controls = [
+        win.refresh_btn,
+        win.stream_btn,
+        win.clear_btn,
+        win.to_top_btn,
+        win.to_latest_btn,
+        win.load_pkgs_btn,
+        win.symbols_btn,
+        win.match_nav,
+    ]
+    for control in win.themed_controls:
+        control.set_theme(THEMES["Light"])
 
 
 def build_layout(win) -> None:
@@ -252,82 +265,45 @@ def build_layout(win) -> None:
     win._splitter.setStretchFactor(0, 1)
     win._splitter.setStretchFactor(1, 0)
 
-    # Compact glyph buttons for the stream/device actions.
-    for btn, glyph, tip in (
-        (win.refresh_btn, "\u21bb", "Refresh devices"),
-        (win.start_btn, "\u25b6", "Start streaming"),
-        (win.stop_btn, "\u25a0", "Stop streaming"),
-        (win.clear_btn, "\u2715", "Clear the log view"),
-        (win.to_top_btn, "\u2912", "Scroll to the oldest line"),
-        (win.to_latest_btn, "\u2913", "Scroll to the newest line"),
-    ):
-        btn.setText(glyph)
-        btn.setToolTip(tip)
-        btn.setFixedWidth(34)
-
     # Control bar: device/stream controls and package controls on one row,
     # split by a vertical divider (there's room, and it saves a stacked row).
     top_row = QHBoxLayout()
-    top_row.addWidget(QLabel("Device:"))
-    top_row.addWidget(win.device_box)
-    top_row.addWidget(win.refresh_btn)
-    top_row.addWidget(win.connect_btn)
-    top_row.addSpacing(12)
-    top_row.addWidget(win.start_btn)
-    top_row.addWidget(win.stop_btn)
-    top_row.addWidget(win.pause_btn)
-    top_row.addWidget(win.clear_btn)
-    top_row.addSpacing(12)
-    top_row.addWidget(_vsep())
-    top_row.addSpacing(12)
-    top_row.addWidget(win.clear_device_btn)
-    top_row.addWidget(win.follow_check)
-    top_row.addSpacing(12)
-    top_row.addWidget(win.to_top_btn)
-    top_row.addWidget(win.to_latest_btn)
-    top_row.addSpacing(12)
-    top_row.addWidget(_vsep())
-    top_row.addSpacing(12)
-    top_row.addWidget(QLabel("App:"))
-    top_row.addWidget(win.package_box)
-    top_row.addWidget(win.load_pkgs_btn)
-    top_row.addWidget(win.apply_pkg_btn)
-    top_row.addWidget(win.clear_pkg_btn)
-    top_row.addWidget(win.launch_app_btn)
-    top_row.addSpacing(12)
-    top_row.addWidget(_vsep())
-    top_row.addSpacing(12)
-    top_row.addWidget(QLabel("Level:"))
-    top_row.addWidget(win.level_box)
+    groups = (
+        (QLabel("Device:"), win.device_box, win.refresh_btn, win.connect_btn),
+        (
+            win.stream_btn,
+            win.pause_btn,
+            win.launch_app_btn,
+            win.clear_btn,
+            win.clear_device_btn,
+        ),
+        (win.follow_btn, win.to_top_btn, win.to_latest_btn),
+        (QLabel("App:"), win.package_box, win.load_pkgs_btn),
+        (QLabel("Level:"), win.level_box),
+        (win.symbols_btn,),
+    )
+    for index, group in enumerate(groups):
+        if index:
+            top_row.addSpacing(SPACING_MD)
+            top_row.addWidget(_vsep())
+            top_row.addSpacing(SPACING_MD)
+        for widget in group:
+            top_row.addWidget(widget)
     top_row.addStretch(1)
-
-    # Symbol bar: deobfuscate/symbolicate crash traces (Java/Kotlin mapping.txt,
-    # native NDK symbols) — see docs/plans/crash-symbolication.md. Sits directly
-    # under the device bar, above the query row.
-    symbol_row = QHBoxLayout()
-    symbol_row.addWidget(QLabel("Mapping:"))
-    symbol_row.addWidget(win.mapping_path_edit)
-    symbol_row.addWidget(win.load_mapping_btn)
-    symbol_row.addWidget(win.clear_mapping_btn)
-    symbol_row.addSpacing(12)
-    symbol_row.addWidget(_vsep())
-    symbol_row.addSpacing(12)
-    symbol_row.addWidget(QLabel("Native symbols:"))
-    symbol_row.addWidget(win.symbols_dir_edit)
-    symbol_row.addWidget(win.load_symbols_btn)
-    symbol_row.addWidget(win.clear_symbols_btn)
-    symbol_row.addStretch(1)
-    symbol_row.addWidget(win.symbolicate_check)
 
     # Filter bar: the query box on its own full-width row, plus match
     # navigation (F3/Shift+F3) feedback for the free-text portion of it.
     filter_row = QHBoxLayout()
     filter_row.addWidget(win.query)
-    filter_row.addWidget(win.match_prev_btn)
-    filter_row.addWidget(win.match_next_btn)
-    filter_row.addWidget(win.match_label)
     filter_row.addWidget(win.save_update_btn)
     filter_row.addWidget(win.clear_filters_btn)
+
+    header_bar = QWidget()
+    header_bar.setObjectName("headerBar")
+    header_layout = QVBoxLayout(header_bar)
+    header_layout.setContentsMargins(0, 0, 0, 0)
+    header_layout.addLayout(top_row)
+    header_layout.addLayout(filter_row)
 
     win.chip_bar = FilterChipBar()
     win.chip_bar.remove_requested.connect(win._remove_query_span)
@@ -345,15 +321,14 @@ def build_layout(win) -> None:
 
     layout = QVBoxLayout()
     layout.addLayout(tab_row)
-    layout.addLayout(top_row)
-    layout.addLayout(symbol_row)
-    layout.addLayout(filter_row)
+    layout.addWidget(header_bar)
     layout.addWidget(win.chip_bar)
     layout.addWidget(win.histogram_bar)
     layout.addWidget(win._splitter)
     container = QWidget()
     container.setLayout(layout)
     win.setCentralWidget(container)
+    _set_header_tab_order(win)
 
     # Manage presets from the list's right-click menu (Add/Edit/Rename/Delete);
     # double-click applies. Save/Update the current filter uses the filter-row button.
@@ -389,6 +364,33 @@ def build_layout(win) -> None:
     win.statusBar().addPermanentWidget(win.spark_label)
     win.statusBar().addPermanentWidget(win.count_label)
     _build_empty_state(win)
+
+
+def _set_header_tab_order(win) -> None:
+    order = (
+        win.device_box,
+        win.refresh_btn,
+        win.connect_btn,
+        win.stream_btn,
+        win.pause_btn,
+        win.launch_app_btn,
+        win.clear_btn,
+        win.clear_device_btn,
+        win.follow_btn,
+        win.to_top_btn,
+        win.to_latest_btn,
+        win.package_box,
+        win.load_pkgs_btn,
+        win.level_box,
+        win.symbols_btn,
+        win.query,
+        win.match_nav.previous_btn,
+        win.match_nav.next_btn,
+        win.save_update_btn,
+        win.clear_filters_btn,
+    )
+    for first, second in zip(order, order[1:], strict=False):
+        QWidget.setTabOrder(first, second)
 
 
 def _build_empty_state(win) -> None:

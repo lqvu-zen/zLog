@@ -137,7 +137,7 @@ dependencies, and launches the app. Equivalent: `uv run python -m zlog`.
 
 Click **Start** to stream, type in the **query bar** to filter (with the **Level**
 dropdown for the minimum severity), **Clear** to empty the view, **Stop** to end
-streaming. Preferences live in the **Settings…** dialog on the menu bar.
+streaming. Preferences live in the **Settings…** dialog under **File** (Ctrl+,).
 
 ## Develop
 

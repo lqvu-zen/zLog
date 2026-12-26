@@ -35,6 +35,9 @@ class Theme:
     row_hover_bg: str  # hovered (not selected) log row background
     field_border: str
     focus_border: str
+    accent: str
+    accent_text: str
+    accent_hover: str
     radius: int
 
 
@@ -67,6 +70,9 @@ LIGHT = Theme(
     row_hover_bg="#dbe9fb",
     field_border="#80868b",
     focus_border="#2b6cdb",
+    accent="#2b6cdb",
+    accent_text="#ffffff",
+    accent_hover="#235bbb",
     radius=6,
 )
 
@@ -99,6 +105,9 @@ DARK = Theme(
     row_hover_bg="#37475c",
     field_border="#8a8a8a",
     focus_border="#2f6fbf",
+    accent="#2f6fbf",
+    accent_text="#ffffff",
+    accent_hover="#285fa5",
     radius=6,
 )
 
@@ -132,6 +141,9 @@ SOLARIZED_DARK = Theme(
     row_hover_bg="#0a3a48",
     field_border="#6c8289",
     focus_border="#268bd2",
+    accent="#1f76b4",
+    accent_text="#fdf6e3",
+    accent_hover="#1d6fa9",
     radius=6,
 )
 
@@ -164,6 +176,9 @@ MONOKAI = Theme(
     row_hover_bg="#3e3d32",
     field_border="#807c6a",
     focus_border="#66d9ef",
+    accent="#66d9ef",
+    accent_text="#272822",
+    accent_hover="#8ae3f4",
     radius=6,
 )
 

@@ -91,7 +91,7 @@ def test_picker_usable_with_no_phone_attached(window):
     if sys.platform == "win32":
         assert window.device_box.isEnabled()
         assert _local_index(window) >= 0
-        assert window.start_btn.isEnabled()
+        assert window.stream_btn.isEnabled()
     else:
         assert window.device_box.isEnabled() is False  # unchanged behaviour
 

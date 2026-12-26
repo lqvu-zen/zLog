@@ -19,6 +19,9 @@ Scenarios:
     first-run       a fresh profile, then the Saved Filters dock empty and filled
     no-adb          adb missing: idle, capturing and disconnected
     dark-fields     fields in every theme, at rest, focused and invalid
+    header-idle     the header with a device and with none, Light and Dark
+    header-streaming  the header streaming, paused and with Follow off
+    symbols-popup   the Symbols popup, empty and loaded, and the button's dot
 
 Screenshots are written to ``../screenshots/`` next to this script.
 
@@ -848,8 +851,63 @@ def scenario_dark_fields(window: MainWindow) -> None:
     _shot(dialog, "theme-editor-warning")
 
 
+def scenario_header_idle(window: MainWindow) -> None:
+    _seed(window, 8)
+    window._populate_devices(FAKE_DEVICES)
+    for name in ("Light", "Dark"):
+        window.apply_theme(name)
+        _shot(window, f"header-idle-{name.lower()}")
+    window.apply_theme("Light")
+    window.devctl.devices = []
+    window.device_box.clear()
+    window.device_box.addItem("No devices", None)
+    window.device_box.setEnabled(False)
+    window._update_start_enabled()
+    _shot(window, "header-idle-no-devices")
+
+
+def scenario_header_streaming(window: MainWindow) -> None:
+    _seed(window, 8)
+    window._populate_devices(FAKE_DEVICES)
+    window.capture.attach(window._active, _StubReader(), serial="emulator-5554")
+    window._set_streaming_controls()
+    for name in ("Light", "Dark", "Solarized Dark", "Monokai"):
+        window.apply_theme(name)
+        _shot(window, f"header-streaming-{name.lower().replace(' ', '-')}")
+    for name in ("Light", "Dark"):
+        window.apply_theme(name)
+        window.pause_btn.click()
+        _shot(window, f"header-streaming-paused-{name.lower()}")
+        window.pause_btn.click()
+        window.follow_btn.setChecked(False)
+        _shot(window, f"header-streaming-follow-off-{name.lower()}")
+        window.follow_btn.setChecked(True)
+
+
+def scenario_symbols_popup(window: MainWindow) -> None:
+    _seed(window, 8)
+    for name in ("Light", "Dark"):
+        slug = name.lower()
+        window.apply_theme(name)
+        window.mapping_path_edit.clear()
+        window.symbols_dir_edit.clear()
+        window.symbols_btn.click()
+        _shot(window.symbols_popup, f"symbols-popup-empty-{slug}")
+        window.mapping_path_edit.setText("mapping.txt")
+        _shot(window.symbols_popup, f"symbols-popup-mapping-{slug}")
+        window.symbols_dir_edit.setText("a-very-long-native-symbols-folder-name-arm64-v8a")
+        window.symbolicate_check.setChecked(False)
+        _shot(window.symbols_popup, f"symbols-popup-both-off-{slug}")
+        window.symbols_popup.close()
+        window.symbolicate_check.setChecked(True)
+        _shot(window, f"symbols-popup-button-{slug}")
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
+    "header-idle": scenario_header_idle,
+    "header-streaming": scenario_header_streaming,
+    "symbols-popup": scenario_symbols_popup,
     "first-run": scenario_first_run,
     "no-adb": scenario_no_adb,
     "dark-fields": scenario_dark_fields,

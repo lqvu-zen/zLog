@@ -79,7 +79,7 @@ def test_capture_event_log_attaches_reader_and_labels_tab(window, monkeypatch):
     assert window._active.reader.channel == "System"
     assert window._active.reader.started
     assert window._active.stream_label == "Event Log: System"
-    assert window.stop_btn.isEnabled()
+    assert window.stream_btn.text() == "Stop"
     assert "System" in window.statusBar().currentMessage()
 
 

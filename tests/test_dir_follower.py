@@ -134,7 +134,7 @@ def test_follow_folder_starts_a_reader_in_a_tab(qapp, tmp_path, monkeypatch):
         window.follow_folder()
         assert window._active.reader is not None
         assert window._active.stream_label == "app-*.log"
-        assert window.stop_btn.isEnabled()
+        assert window.stream_btn.text() == "Stop"
     finally:
         window.stop()
     assert window._active.reader is None  # Stop tore the follower down

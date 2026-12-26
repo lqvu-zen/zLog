@@ -74,7 +74,7 @@ def test_refresh_devices_windows_offers_this_pc_when_adb_missing(window, monkeyp
 
     assert window.device_box.isEnabled()
     assert window.device_box.findData("local:dbwin") >= 0
-    assert window.start_btn.isEnabled()
+    assert window.stream_btn.isEnabled()
 
 
 def test_refresh_devices_non_windows_still_shows_no_devices_when_adb_missing(window, monkeypatch):
@@ -89,7 +89,7 @@ def test_refresh_devices_non_windows_still_shows_no_devices_when_adb_missing(win
 
     assert window.device_box.isEnabled() is False
     assert window.device_box.itemText(0) == "No devices"
-    assert window.start_btn.isEnabled() is False
+    assert window.stream_btn.isEnabled() is False
 
 
 def test_refresh_devices_missing_adb_message_shown_once(window, monkeypatch):
@@ -210,7 +210,7 @@ def test_stop_finds_an_adb_that_appeared_while_streaming(window, monkeypatch):
     prompts = _stream_while_adb_is_missing(window, monkeypatch)
     monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: [])
 
-    window.stop_btn.click()
+    window.stream_btn.click()
 
     assert window.adb_status.isHidden()
     assert prompts == []
@@ -219,7 +219,7 @@ def test_stop_finds_an_adb_that_appeared_while_streaming(window, monkeypatch):
 def test_stop_with_adb_still_missing_stays_quiet(window, monkeypatch):
     prompts = _stream_while_adb_is_missing(window, monkeypatch)
 
-    window.stop_btn.click()
+    window.stream_btn.click()
 
     assert not window.adb_status.isHidden()
     assert window.statusBar().currentMessage() == "Stopped."
@@ -235,7 +235,7 @@ def test_stop_does_not_run_adb_when_it_was_not_missing(window, monkeypatch):
     monkeypatch.setattr(mw, "list_devices", lambda *_a, **_k: ran.append(1) or [])
     window._set_streaming_controls()
 
-    window.stop_btn.click()
+    window.stream_btn.click()
 
     assert ran == []
 

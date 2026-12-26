@@ -44,6 +44,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-09** A followed folder switches to the newest matching file. | W | `tests/test_dir_follower.py` |
 | **SO-10** A TCP listener streams one connection, loopback unless remote is ticked. | W | `tests/test_net_reader.py`, `tests/test_network_source.py` |
 | **SO-11** A running Docker container can be attached. | W | `tests/test_docker_source.py`, `tests/test_containers.py` |
+| **SO-12** One button starts and stops the active tab's capture; it says Stop for every source, a merged view and a dropped device. | W | `tests/test_header.py`, `tests/test_file_follower.py`, `tests/test_dir_follower.py`, `tests/test_main_window_evtlog.py` |
 
 ## 3. Filtering and search
 
@@ -57,6 +58,8 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **FI-06** Saved filters can be added, applied, updated, renamed, cloned and deleted, and persist. | W | `tests/test_main_window_presets.py` |
 | **FI-07** Search All Tabs finds and jumps to a match in another tab. | W | `tests/test_cross_tab_search.py`, `tests/test_main_window_tabs.py::test_search_all_tabs_jumps_to_matching_tab` |
 | **FI-08** The Saved Filters sidebar stays hidden until the first save, then follows the user's choice to open or close it. | W | `tests/test_main_window_presets.py::test_dock_is_hidden_on_a_fresh_profile_and_shown_by_the_first_save`, `tests/test_main_window_presets.py::test_closing_the_dock_survives_a_save_and_a_restart`, `tests/test_main_window_presets.py::test_dock_opened_from_the_menu_survives_a_restart_without_presets` |
+| **FI-09** The App box filters on pick or Enter, and clearing it removes the filter. | W | `tests/test_package_selector.py` |
+| **FI-10** The match count and chevrons sit inside the query box only with free text; F3 and Shift+F3 step. | W | `tests/test_match_nav.py`, `tests/test_main_window_settings.py::test_match_navigation` |
 
 ## 4. Viewing
 
@@ -65,13 +68,14 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **VI-01** Follow tails new lines only when at the bottom with no row selected. | W | `tests/test_follow_scroll.py` |
 | **VI-02** Large captures stay responsive; the line limit keeps the last N. | W | `tests/test_perf.py`, `tests/test_log_model.py::test_max_rows_trims_to_last_n` |
 | **VI-03** Bookmarks, notes and incident jumps survive trimming. | W | `tests/test_log_model.py::test_bookmark_labels_survive_ring_buffer_trim`, `tests/test_log_model.py::test_max_rows_remaps_incidents` |
-| **VI-04** Loaded mappings and symbols deobfuscate crash traces. | W X | `tests/test_symbolicate.py`, `tests/test_log_delegate_symbolicate.py` |
-| **VI-05** Every theme is complete and custom themes persist; one saved before a new color existed loads with a fallback. | W | `tests/test_theme.py`, `tests/test_theme_io.py`, `tests/test_main_window_settings.py::test_custom_theme_round_trips_through_settings` |
+| **VI-04** Loaded mappings and symbols deobfuscate crash traces; they are loaded and removed in the Symbols popup, and its button shows when something is loaded. | W X | `tests/test_symbolicate.py`, `tests/test_log_delegate_symbolicate.py`, `tests/test_main_window_symbolicate.py`, `tests/test_symbols_popup.py` |
+| **VI-05** Every theme is complete and custom themes persist; one saved before a new color existed loads with a fallback. | W | `tests/test_theme.py`, `tests/test_theme_io.py`, `tests/test_theme.py::test_primary_button_text_is_readable_in_every_theme`, `tests/test_theme_io.py::test_old_theme_borrows_the_primary_button_colors_from_its_selection`, `tests/test_main_window_settings.py::test_custom_theme_round_trips_through_settings` |
 | **VI-06** Every field has a visible border (3:1 in the built-in themes) and a focus border; the theme editor warns about a faint one. | W | `tests/test_theme.py::test_field_borders_stand_out_in_every_theme`, `tests/test_theme.py::test_stylesheet_paints_the_field_border_and_focus_border`, `tests/test_theme.py::test_invalid_regex_tint_keeps_the_field_border`, `tests/test_theme_editor.py::test_faint_field_border_warns_and_a_strong_one_clears_it`, `tests/test_app_style.py` |
 | **VI-07** Details stay collapsed until a line is selected, a click selects only that line, and a height the user set is restored. | W | `tests/test_detail_pane.py`, `tests/test_detail_pane.py::test_a_shaky_click_near_the_bottom_selects_only_that_line` |
 | **VI-08** The status bar shows each level's count behind its letter chip, with a spoken summary. | W | `tests/test_level_summary_widget.py`, `tests/test_summary.py` |
 | **VI-09** An empty log view says what to do next: idle, adb missing, capturing (one device or a merged view), disconnected or filtered to nothing. | W | `tests/test_empty_state.py` |
 | **VI-10** Double-clicking a stack-trace header folds or unfolds its trace, repeatedly and while lines arrive; if the details are collapsed they stay so, and one click still opens them. Fold Stack Traces does it for every trace. Neither crashes with a line selected. | W | `tests/test_detail_pane.py::test_double_clicking_a_fold_header_folds_it_anywhere_in_the_log`, `tests/test_detail_pane.py::test_folding_every_trace_from_the_menu_with_a_line_selected`, `tests/test_detail_pane.py::test_one_click_on_a_fold_header_expands_once_a_double_click_is_ruled_out`, `tests/test_log_model.py::test_folding_announces_the_layout_change_before_making_it` |
+| **VI-11** Only the Start / Stop button is filled; the other header buttons are flat and their icons follow the theme. | W | `tests/test_header.py`, `tests/test_icons.py` |
 
 ## 5. Tabs, settings and files
 
@@ -85,6 +89,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **ST-06** CSV, JSON, HTML and PDF export the visible rows, escaped, with notes. | X | `tests/test_export.py`, `tests/test_pdf_export.py` |
 | **ST-07** Redaction masks emails, IPs and tokens in output when on. | X | `tests/test_redact.py`, `tests/test_main_window_settings.py::test_redact_toggle_drives_maybe_redact` |
 | **ST-08** A watch hit runs its command without a shell and posts its webhook, throttled. | W | `tests/test_watch_action.py`, `tests/test_webhook_sender.py` |
+| **ST-09** Settings opens from File, Ctrl+, and the command palette. | W | `tests/test_settings_dialog.py::test_view_menu_decluttered_and_palette_parity`, `tests/test_settings_dialog.py::test_settings_opens_with_ctrl_comma` |
 
 ## Escapes
 

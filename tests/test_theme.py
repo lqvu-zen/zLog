@@ -1,9 +1,14 @@
 """Tests for the color themes. Pure config — no Qt, no display required."""
 
+from dataclasses import replace
+
 import pytest
+from PySide6.QtWidgets import QStyle, QWidget
 
 from zlog.core.contrast import MIN_CONTROL_RATIO, ratio
 from zlog.core.theme import Theme
+from zlog.ui.header_controls import StreamButton
+from zlog.ui.symbols_popup import SymbolsPopup
 from zlog.ui.theme import DARK, LIGHT, THEMES, build_stylesheet, register_theme
 
 
@@ -180,3 +185,85 @@ def test_invalid_regex_tint_keeps_the_field_border(qapp):
         assert image.pixelColor(100, 15) == QColor(DARK.search_error)
     finally:
         qapp.setStyleSheet(previous)
+
+
+@pytest.mark.parametrize("theme", list(THEMES.values()), ids=lambda theme: theme.name)
+def test_primary_button_text_is_readable_in_every_theme(theme):
+    assert ratio(theme.accent_text, theme.accent) >= 4.5
+    assert ratio(theme.accent_text, theme.accent_hover) >= 4.5
+    assert ratio(theme.accent, theme.window) >= MIN_CONTROL_RATIO
+
+
+def _differing_pixels(first, second) -> int:
+    assert first.size() == second.size()
+    return sum(
+        first.pixel(x, y) != second.pixel(x, y)
+        for x in range(first.width())
+        for y in range(first.height())
+    )
+
+
+def _shown(qapp, host) -> None:
+    host.show()
+    host.activateWindow()
+    qapp.processEvents()
+
+
+class _HoveredStreamButton(StreamButton):
+    def initStyleOption(self, option) -> None:
+        super().initStyleOption(option)
+        option.state |= QStyle.State_MouseOver
+
+
+def _focused_primary_hover_and_pressed(qapp, theme):
+    host = QWidget()
+    host.setObjectName("headerBar")
+    button = _HoveredStreamButton(host)
+    button.set_state(True, True)
+    button.set_theme(theme)
+    button.setGeometry(0, 0, 80, 24)
+    host.resize(80, 24)
+    host.setStyleSheet(build_stylesheet(theme))
+    _shown(qapp, host)
+    button.setFocus()
+    assert button.hasFocus()
+    hover = button.grab().toImage()
+    button.setDown(True)
+    pressed = button.grab().toImage()
+    host.close()
+    return hover, pressed
+
+
+def _checked_box_unfocused_and_focused(qapp, theme):
+    popup = SymbolsPopup()
+    popup.setStyleSheet(build_stylesheet(theme))
+    _shown(qapp, popup)
+    box = popup.symbolicate_check
+    assert box.isChecked()
+    popup.load_mapping_btn.setFocus()
+    unfocused = box.grab().toImage()
+    box.setFocus()
+    assert box.hasFocus()
+    focused = box.grab().toImage()
+    popup.close()
+    return unfocused, focused
+
+
+@pytest.mark.parametrize("hover_is_accent", [False, True], ids=["own-hover", "old-custom"])
+@pytest.mark.parametrize("theme", list(THEMES.values()), ids=lambda theme: theme.name)
+def test_focused_primary_button_looks_pressed(qapp, theme, hover_is_accent):
+    if hover_is_accent:
+        theme = replace(theme, accent_hover=theme.accent)
+
+    hover, pressed = _focused_primary_hover_and_pressed(qapp, theme)
+
+    assert hover.pixelColor(5, 5).name() == theme.accent_hover
+    assert _differing_pixels(hover, pressed) >= 100
+
+
+@pytest.mark.parametrize("theme", list(THEMES.values()), ids=lambda theme: theme.name)
+def test_checked_popup_checkbox_shows_focus(qapp, theme):
+    unfocused, focused = _checked_box_unfocused_and_focused(qapp, theme)
+
+    assert _differing_pixels(unfocused, focused) >= 40
+    assert ratio(theme.selection_text, theme.selection_bg) >= MIN_CONTROL_RATIO

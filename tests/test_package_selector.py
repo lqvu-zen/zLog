@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QToolButton
 
 from zlog.core.models import LogEntry
 
@@ -96,3 +99,56 @@ def test_clear_pkg_removes_token_and_empties_box(window):
     assert "proc:" not in window.query.text()
     assert window.package_box.currentText() == ""
     assert window.proxy.rowCount() == 2  # unfiltered again
+
+
+def _clear_button(window):
+    return window.package_box.lineEdit().findChild(QToolButton)
+
+
+def test_clear_button_removes_the_app_filter(window, qapp):
+    _seed(window)
+    window.show()
+    window.package_box.setEditText("com.example.app")
+    window.apply_package_filter()
+    qapp.processEvents()
+
+    QTest.mouseClick(_clear_button(window), Qt.LeftButton)
+
+    assert "proc:" not in window.query.text()
+    assert window.package_box.currentText() == ""
+
+
+def test_picking_an_app_applies_it(window):
+    _seed(window)
+    window.load_packages()
+
+    window.package_box.setEditText("com.other")
+    window.package_box.textActivated.emit("com.other")
+    assert "proc:com.other" in window.query.text()
+
+
+def test_enter_applies_the_app(window):
+    _seed(window)
+    window.package_box.setEditText("com.other")
+
+    QTest.keyClick(window.package_box.lineEdit(), Qt.Key_Return)
+
+    assert "proc:com.other" in window.query.text()
+
+    window.package_box.setEditText("")
+    QTest.keyClick(window.package_box.lineEdit(), Qt.Key_Return)
+
+    assert "proc:" not in window.query.text()
+
+
+def test_reloading_apps_keeps_the_filter(window):
+    _seed(window)
+    window.package_box.setEditText("com.example.app")
+    window.apply_package_filter()
+
+    window.load_packages()
+    window.load_packages()
+    window._new_tab()
+    window.tab_bar.setCurrentIndex(0)
+
+    assert "proc:com.example.app" in window.query.text()

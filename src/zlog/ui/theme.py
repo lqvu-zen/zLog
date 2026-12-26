@@ -104,6 +104,51 @@ def _text_button_rules(theme: Theme) -> str:
     )
 
 
+def _header_rules(theme: Theme) -> str:
+    quiet = "#headerBar QPushButton", "#headerBar QToolButton"
+    nav = "#headerBar #matchNav QToolButton"
+    primary = "#headerBar QPushButton#primaryButton"
+
+    def both(state: str = "") -> str:
+        return ", ".join(f"{selector}{state}" for selector in quiet)
+
+    return (
+        f"{both()} {{ background: transparent; color: {theme.text};\n"
+        f"    border: 1px solid transparent; padding: 3px 10px; }}\n"
+        f"{both(':hover')} {{ background-color: {theme.button_hover}; }}\n"
+        f"{both(':pressed')} {{ background-color: {theme.button_pressed}; }}\n"
+        f"{both(':focus')} {{ border-color: {theme.focus_border}; }}\n"
+        f"{both(':disabled')} {{ color: {theme.muted}; }}\n"
+        f"#headerBar QToolButton:checked {{ border-bottom: 2px solid {theme.accent};\n"
+        f"    padding-bottom: 2px; }}\n"
+        f"#headerBar QLineEdit QToolButton, #headerBar QLineEdit QToolButton:hover,\n"
+        f"#headerBar QLineEdit QToolButton:pressed {{ background: transparent; border: none;\n"
+        f"    padding: 0; }}\n"
+        f"{primary} {{ background-color: {theme.accent}; color: {theme.accent_text};\n"
+        f"    border: 1px solid {theme.accent}; padding: 3px 10px; }}\n"
+        f"{primary}:hover {{ background-color: {theme.accent_hover};\n"
+        f"    border-color: {theme.accent_hover}; }}\n"
+        f"{primary}:pressed {{ background-color: {theme.accent_hover};\n"
+        f"    border: 1px solid {theme.accent_text}; }}\n"
+        f"{primary}:focus {{ border: 2px solid {theme.accent_text}; padding: 2px 9px; }}\n"
+        f"{primary}:focus:pressed {{ border: 3px solid {theme.accent_text}; padding: 1px 8px; }}\n"
+        f"{primary}:disabled {{ background: transparent; color: {theme.muted};\n"
+        f"    border: 1px solid {theme.muted}; }}\n"
+        f"#matchNav, #matchNav QLabel {{ background: transparent; }}\n"
+        f"#matchNav QLabel#matchCount {{ color: {theme.meta_text}; }}\n"
+        f"{nav} {{ background: transparent; border: 1px solid transparent; padding: 0; }}\n"
+        f"{nav}:hover {{ background-color: {theme.button_hover}; }}\n"
+        f"{nav}:pressed {{ background-color: {theme.button_pressed}; }}\n"
+        f"{nav}:focus {{ border-color: {theme.focus_border}; }}\n"
+        f"QFrame#symbolsPopup {{ border: 1px solid {theme.field_border}; }}\n"
+        f"QFrame#symbolsPopup QPushButton:focus,\n"
+        f"QFrame#symbolsPopup QCheckBox::indicator:focus {{\n"
+        f"    border: 1px solid {theme.focus_border}; }}\n"
+        f"QFrame#symbolsPopup QCheckBox::indicator:checked:focus {{ width: 12px; height: 12px;\n"
+        f"    border: 2px solid {theme.selection_text}; }}\n"
+    )
+
+
 def build_stylesheet(theme: Theme) -> str:
     """Return app-wide QSS for the given theme."""
     return (
@@ -144,6 +189,7 @@ def build_stylesheet(theme: Theme) -> str:
         f"QPushButton:pressed {{ background-color: {theme.button_pressed}; }}\n"
         f"QPushButton:disabled {{ color: {theme.muted}; }}\n"
         f"{_text_button_rules(theme)}"
+        f"{_header_rules(theme)}"
         # A bare QTabBar (no QTabWidget pane) renders its selected tab as a
         # floating bordered pill in the native style — which looks like a stray
         # text box when there's only one tab. Flatten tabs to an underline style

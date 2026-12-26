@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QPainter
-from PySide6.QtWidgets import QCompleter, QLineEdit, QStyle, QStyleOptionFrame
+from PySide6.QtWidgets import QCompleter, QLineEdit, QStyle, QStyleOptionFrame, QToolButton
 
 from zlog.core.completion import completions
 from zlog.core.query import token_spans
@@ -52,6 +52,35 @@ class QueryLineEdit(QLineEdit):
         self._completer.popup().setItemDelegate(self._suggest_delegate)
         self._completer.activated[str].connect(self._insert_completion)
         self.textEdited.connect(self._update_completions)
+        self._trailing = None
+        self._clear_button = None
+
+    def set_trailing_widget(self, widget) -> None:
+        buttons = self.findChildren(QToolButton, options=Qt.FindDirectChildrenOnly)
+        self._clear_button = buttons[0] if buttons else None
+        self._trailing = widget
+        widget.setParent(self)
+        widget.resized.connect(self._place_trailing)
+        self._place_trailing()
+
+    def _place_trailing(self) -> None:
+        widget = self._trailing
+        if widget is None:
+            return
+        if widget.isHidden():
+            self.setTextMargins(0, 0, 0, 0)
+            return
+        hint = widget.sizeHint()
+        right = self._clear_button.x() if self._clear_button else self.width()
+        height = min(hint.height(), self.height())
+        widget.setGeometry(
+            right - hint.width(), (self.height() - height) // 2, hint.width(), height
+        )
+        self.setTextMargins(0, 0, hint.width(), 0)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._place_trailing()
 
     def set_context_provider(self, fn) -> None:
         """`fn() -> (tags, procs, pids)` supplies live values for tag:/pid:/proc:."""
@@ -111,6 +140,8 @@ class QueryLineEdit(QLineEdit):
         origin = self._text_origin_x()
         top = content.top() + 1
         height = content.height() - 2
+        if self._trailing is not None and not self._trailing.isHidden():
+            content.setRight(self._trailing.x() - 1)
         painter = QPainter(self)
         painter.setClipRect(content)  # never spill past the box (e.g. clear button)
         painter.setPen(Qt.NoPen)

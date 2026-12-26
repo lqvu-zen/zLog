@@ -171,7 +171,7 @@ def test_a_merged_capture_says_it_is_capturing_until_it_stops(window, monkeypatc
     _start_merge(window, monkeypatch)
     assert _text(window) == "Capturing. New lines will appear here."
 
-    window.stop_btn.click()
+    window.stream_btn.click()
     assert _text(window) == NO_LOGS
 
 

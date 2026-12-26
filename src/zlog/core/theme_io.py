@@ -4,8 +4,8 @@ Pure and defensive: `theme_from_dict` validates every field independently and
 falls back to `base`'s value for anything missing or not a valid hex color, so
 a hand-edited or corrupted settings file can never produce a broken (blank or
 unreadable) UI — at worst a field silently reverts to the base theme's color.
-A theme saved before the border tokens existed borrows them from its own
-`muted` and `selection_bg` first.
+A theme saved before the border or accent tokens existed borrows them from its
+own `muted`, `selection_bg` and `selection_text` first.
 """
 
 from __future__ import annotations
@@ -18,7 +18,13 @@ from zlog.core.theme import Theme
 HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 _DICT_FIELDS = ("level_colors", "level_text")
-_SIBLING_FALLBACKS = {"field_border": "muted", "focus_border": "selection_bg"}
+_SIBLING_FALLBACKS = {
+    "field_border": "muted",
+    "focus_border": "selection_bg",
+    "accent": "selection_bg",
+    "accent_text": "selection_text",
+    "accent_hover": "selection_bg",
+}
 
 
 def is_valid_hex(value: object) -> bool:

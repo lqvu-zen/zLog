@@ -64,6 +64,9 @@ _GENERAL_FIELDS = [
     ("row_hover_bg", "Hovered row background"),
     ("field_border", "Field border"),
     ("focus_border", "Focused field border"),
+    ("accent", "Start / Stop button"),
+    ("accent_text", "Start / Stop text"),
+    ("accent_hover", "Start / Stop hover"),
 ]
 
 assert {f for f, _ in _GENERAL_FIELDS} | {"level_colors", "level_text", "name", "radius"} == {

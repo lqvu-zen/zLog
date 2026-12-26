@@ -37,7 +37,7 @@ def test_follow_stays_manual_and_never_yanks(window, qapp):
             ]
         )
 
-    window.follow_check.setChecked(True)
+    window.follow_btn.setChecked(True)
     for _ in range(20):
         batch(50)
     QTest.qWait(150)  # the follow scroll is coalesced onto a short timer
@@ -47,7 +47,7 @@ def test_follow_stays_manual_and_never_yanks(window, qapp):
     # scroll up to read: Follow is a manual toggle, so it stays checked...
     sb.setValue(0)
     qapp.processEvents()
-    assert window.follow_check.isChecked() is True
+    assert window.follow_btn.isChecked() is True
     # ...and incoming logs must NOT yank the viewport back down
     batch(50)
     QTest.qWait(150)
@@ -78,7 +78,7 @@ def test_follow_pauses_while_a_row_is_selected(window, qapp):
             ]
         )
 
-    window.follow_check.setChecked(True)
+    window.follow_btn.setChecked(True)
     for _ in range(20):
         batch(50)
     QTest.qWait(150)
@@ -124,7 +124,7 @@ def test_follow_resumes_on_scroll_to_bottom_without_manually_deselecting(window,
             ]
         )
 
-    window.follow_check.setChecked(True)
+    window.follow_btn.setChecked(True)
     for _ in range(20):
         batch(50)
     QTest.qWait(150)

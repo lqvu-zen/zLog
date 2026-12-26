@@ -234,7 +234,7 @@ def test_follow_file_starts_a_reader_in_a_tab(qapp, tmp_path, monkeypatch):
         window.follow_file()
         assert window._active.reader is not None
         assert window._active.stream_label == "watched.log"
-        assert window.stop_btn.isEnabled()
+        assert window.stream_btn.text() == "Stop"
         assert str(log) in window._recent  # recorded like any opened log
     finally:
         window.stop()

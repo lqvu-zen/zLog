@@ -231,10 +231,11 @@ def test_view_menu_decluttered_and_palette_parity(window):
     # Commands stay in the View menu.
     assert any("Clear F" in t for t in view_labels)  # Clear Filters
     assert any("Tag Summary" in t for t in view_labels)
-    # Top-bar Settings entry after File/View, plus command-palette parity.
-    assert "&Settings…" in [a.text() for a in mb_actions]
+    file_menu = next(a.menu() for a in mb_actions if a.text() == "&File")
+    assert "Settin&gs…" in _menu_walk_labels(file_menu)
+    assert not any("gs…" in a.text() for a in mb_actions)
     cmds = [label for label, _ in window._all_commands()]
-    assert "Settings" in cmds
+    assert cmds.count("Settings") == 1
     assert "Collapse Repeated Lines" in cmds
     assert "Absolute" in cmds
 
@@ -280,3 +281,22 @@ def test_wrap_fits_only_visible_rows_fast(qapp, tmp_path, monkeypatch):
     w._fit_visible_rows()
     line = w.table.fontMetrics().height()
     assert w.table.rowHeight(0) > line + 4  # the long visible row grew past one line
+
+
+def test_settings_opens_with_ctrl_comma(qapp, tmp_path, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from zlog.ui.main_window import MainWindow
+
+    monkeypatch.setattr(MainWindow, "_settings_path", lambda self: tmp_path / "s.json")
+    opened = []
+    monkeypatch.setattr(MainWindow, "_open_settings", lambda self: opened.append(True))
+    window = MainWindow()
+    window.show()
+    window.activateWindow()
+    qapp.processEvents()
+
+    QTest.keyClick(window, Qt.Key_Comma, Qt.ControlModifier)
+
+    assert opened == [True]

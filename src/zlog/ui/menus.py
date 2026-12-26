@@ -102,6 +102,11 @@ def build_menus(win) -> None:
     pdf_act = export_menu.addAction("PDF…")
     pdf_act.triggered.connect(win._export_pdf)
 
+    file_menu.addSeparator()
+    win._settings_act = file_menu.addAction("Settin&gs…")
+    win._settings_act.setShortcut("Ctrl+,")
+    win._settings_act.triggered.connect(win._open_settings)
+
     view_menu = win.menuBar().addMenu("&View")
 
     # Preference actions are created here as standalone objects (the state the
@@ -262,9 +267,6 @@ def build_menus(win) -> None:
 
     clear_buf_act = view_menu.addAction("Clear device log &buffer")
     clear_buf_act.triggered.connect(win._clear_device_buffer)
-
-    win._settings_act = win.menuBar().addAction("&Settings…")
-    win._settings_act.triggered.connect(win._open_settings)
 
     help_menu = win.menuBar().addMenu("&Help")
     win.open_log_action = QAction("Open &Log Folder", win)

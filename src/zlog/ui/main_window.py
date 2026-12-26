@@ -434,9 +434,7 @@ class MainWindow(QMainWindow):
         self._update_counts()
         self._schedule_heat()
         self._update_placeholder()
-        streaming = self._active.reader is not None
-        self.stop_btn.setEnabled(streaming)
-        self.pause_btn.setEnabled(streaming)
+        self.pause_btn.setEnabled(self._active.reader is not None)
         self._update_start_enabled()
 
     def _close_tab(self, index: int) -> None:
@@ -582,8 +580,7 @@ class MainWindow(QMainWindow):
         self.to_latest_btn.clicked.connect(self._jump_to_latest)
         self.table.verticalScrollBar().valueChanged.connect(self._maybe_resume_follow_on_scroll)
         self.device_box.currentIndexChanged.connect(self._update_start_enabled)
-        self.start_btn.clicked.connect(self.start)
-        self.stop_btn.clicked.connect(self._stop_and_recheck_adb)
+        self.stream_btn.clicked.connect(self._on_stream_clicked)
         self.clear_btn.clicked.connect(self._clear_active_view)
         self.clear_device_btn.clicked.connect(self._clear_device_buffer)
         self.connect_btn.clicked.connect(self._connect_over_wifi)
@@ -602,18 +599,16 @@ class MainWindow(QMainWindow):
         self.clear_symbols_btn.clicked.connect(self._clear_native_symbols_dir)
         self.symbolicate_check.toggled.connect(self._toggle_symbolicate)
         self.load_pkgs_btn.clicked.connect(self.load_packages)
-        self.apply_pkg_btn.clicked.connect(self.apply_package_filter)
-        self.clear_pkg_btn.clicked.connect(self.clear_package_filter)
         self.package_box.lineEdit().returnPressed.connect(self.apply_package_filter)
         self.package_box.textActivated.connect(self.apply_package_filter)  # pick from dropdown
+        self.package_box.lineEdit().textEdited.connect(self._on_package_text_edited)
         self.level_box.currentIndexChanged.connect(self._on_level_box_changed)
         self.search.textChanged.connect(self._apply_search)
         self.query.textChanged.connect(self._schedule_query_apply)
         self.query.textChanged.connect(self.chip_bar.set_query)
         self.query.returnPressed.connect(self._commit_query_history)
         self.exclude.textChanged.connect(self._apply_search)
-        self.match_next_btn.clicked.connect(lambda: self._goto_match(1))
-        self.match_prev_btn.clicked.connect(lambda: self._goto_match(-1))
+        self.match_nav.step_requested.connect(self._goto_match)
         QShortcut(QKeySequence("F3"), self, activated=lambda: self._goto_match(1))
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self._open_command_palette)
         QShortcut(QKeySequence("Shift+F3"), self, activated=lambda: self._goto_match(-1))
@@ -814,9 +809,9 @@ class MainWindow(QMainWindow):
         return self.device_box.currentData()
 
     def _update_start_enabled(self) -> None:
-        streaming = self.reader is not None and self.reader.isRunning()
+        streaming = self._tab_state(self._active) != IDLE or self.capture.has_extras(self._active)
         streamable = bool(self.devctl.devices) and self.device_box.currentData() is not None
-        self.start_btn.setEnabled(streamable and not streaming)
+        self.stream_btn.set_state(streaming, streamable)
         self._update_package_enabled()
         self._update_adb_only_controls()
 
@@ -833,7 +828,7 @@ class MainWindow(QMainWindow):
         # The App selector is log-driven (proc: filter) plus, on Windows, the
         # running-process list, so it's always usable — no live device required;
         # Load just reflects what's available right now.
-        for w in (self.package_box, self.load_pkgs_btn, self.apply_pkg_btn, self.clear_pkg_btn):
+        for w in (self.package_box, self.load_pkgs_btn):
             w.setEnabled(True)
 
     # --- App selector (log-driven + running processes; syncs with proc:) ----
@@ -864,6 +859,10 @@ class MainWindow(QMainWindow):
         if package:
             self._add_query_token(f"proc:{package}")
         else:
+            self.clear_package_filter()
+
+    def _on_package_text_edited(self, text: str) -> None:
+        if not text:
             self.clear_package_filter()
 
     def clear_package_filter(self) -> None:
@@ -1370,10 +1369,10 @@ class MainWindow(QMainWindow):
 
     def _update_match_label(self) -> None:
         if not self.search.text():
-            self.match_label.setText("")
+            self.match_nav.set_count("")
             return
         n = len(self._match_rows())
-        self.match_label.setText(f"{n} match" if n == 1 else f"{n} matches")
+        self.match_nav.set_count(f"{n} match" if n == 1 else f"{n} matches")
 
     def _select_proxy_row(self, row: int) -> None:
         """Select and scroll to a row by its visible (proxy) index."""
@@ -1421,7 +1420,7 @@ class MainWindow(QMainWindow):
         self.table.setCurrentIndex(index)
         self.table.selectRow(target)
         self.table.scrollTo(index)
-        self.match_label.setText(f"{rows.index(target) + 1}/{len(rows)}")
+        self.match_nav.set_count(f"{rows.index(target) + 1}/{len(rows)}")
 
     def _goto_same(self, field: str, step: int) -> None:
         """Jump to the next/previous visible line whose `field` ("tag"/"pid")
@@ -1677,7 +1676,6 @@ class MainWindow(QMainWindow):
         # Preference toggles live in the Settings dialog (not a menu) but stay
         # reachable from the command palette.
         extra = [
-            self._settings_act,
             self.details_action,
             self.clear_on_start_action,
             self.reopen_last_action,
@@ -2179,7 +2177,7 @@ class MainWindow(QMainWindow):
             "tail": tail,
             "max_rows": self._max_rows,
             "clear_on_start": self.clear_on_start_action.isChecked(),
-            "follow": self.follow_check.isChecked(),
+            "follow": self.follow_btn.isChecked(),
             "reopen_last": self.reopen_last_action.isChecked(),
             "autosave": self.autosave_action.isChecked(),
             "wrap": self.log_delegate.wrap,
@@ -2243,7 +2241,7 @@ class MainWindow(QMainWindow):
         self._max_rows = max(0, int(v["max_rows"]))
         self.model.set_max_rows(self._max_rows)
         self.clear_on_start_action.setChecked(v["clear_on_start"])
-        self.follow_check.setChecked(v["follow"])
+        self.follow_btn.setChecked(v["follow"])
         self.reopen_last_action.setChecked(v["reopen_last"])
         self.autosave_action.setChecked(v["autosave"])
         self.log_delegate.wrap = bool(v["wrap"])
@@ -2305,6 +2303,8 @@ class MainWindow(QMainWindow):
         self.log_header.set_theme(theme.meta_text, theme.header, theme.muted)
         self.count_label.set_theme(theme.level_text, theme.base, theme.text)
         self.query.set_muted_color(theme.muted)  # autocomplete description color
+        for control in self.themed_controls:
+            control.set_theme(theme)
         self._search_error_color = theme.search_error
         self.table.viewport().update()  # repaint existing rows with new tints
         self._apply_search()  # re-tint the search box under the new theme
@@ -2998,7 +2998,7 @@ class MainWindow(QMainWindow):
             self.table.scrollToBottom()
 
     def _follow_scroll_wanted(self) -> bool:
-        if not self.follow_check.isChecked():
+        if not self.follow_btn.isChecked():
             return False
         if self.table.selectionModel().hasSelection():
             return False  # selected between the batch arming this timer and it firing
@@ -3350,8 +3350,8 @@ class MainWindow(QMainWindow):
             ("theme", lambda: self._theme_name, set_theme),
             (
                 "follow",
-                self.follow_check.isChecked,
-                lambda v: self.follow_check.setChecked(bool(v)),
+                self.follow_btn.isChecked,
+                lambda v: self.follow_btn.setChecked(bool(v)),
             ),
             ("min_level", self.level_box.currentData, set_min_level),
             (
@@ -3531,8 +3531,7 @@ class MainWindow(QMainWindow):
             # Lock device selection while streaming; switching needs Stop first.
             self.device_box.setEnabled(False)
             self.refresh_btn.setEnabled(False)
-            self.start_btn.setEnabled(False)
-            self.stop_btn.setEnabled(True)
+            self.stream_btn.set_state(True, False)
             self.pause_btn.setEnabled(True)
             self.pause_btn.setText("Pause")
             self._update_package_enabled()
@@ -3570,8 +3569,7 @@ class MainWindow(QMainWindow):
             self.capture.attach(sess, reader, primary=False)
         self.device_box.setEnabled(False)
         self.refresh_btn.setEnabled(False)
-        self.start_btn.setEnabled(False)
-        self.stop_btn.setEnabled(True)
+        self.stream_btn.set_state(True, False)
         self._update_placeholder()
         _log.info("Merged streaming %d devices: %s", len(serials), ", ".join(serials))
         self.statusBar().showMessage(f"Merged streaming {len(serials)} devices…")
@@ -3861,8 +3859,7 @@ class MainWindow(QMainWindow):
         """Toolbar state while the active tab streams (shared by the capture paths)."""
         self.device_box.setEnabled(False)
         self.refresh_btn.setEnabled(False)
-        self.start_btn.setEnabled(False)
-        self.stop_btn.setEnabled(True)
+        self.stream_btn.set_state(True, False)
         self.pause_btn.setEnabled(True)
         self.pause_btn.setText("Pause")
         self._update_placeholder()
@@ -3874,7 +3871,6 @@ class MainWindow(QMainWindow):
         self.capture.detach(sess)  # primary reader + any extras, in one place
         self.refresh_btn.setEnabled(True)
         self.device_box.setEnabled(bool(self.devctl.devices))
-        self.stop_btn.setEnabled(False)
         self.pause_btn.setEnabled(False)
         self.pause_btn.setText("Pause")
         self._update_start_enabled()
@@ -3882,6 +3878,12 @@ class MainWindow(QMainWindow):
         self._update_placeholder()
         _log.info("Stopped stream (device=%r)", sess.serial or "default")
         self.statusBar().showMessage("Stopped.")
+
+    def _on_stream_clicked(self) -> None:
+        if self.stream_btn.streaming:
+            self._stop_and_recheck_adb()
+        else:
+            self.start()
 
     def _stop_and_recheck_adb(self) -> None:
         self.stop()
@@ -3949,7 +3951,7 @@ class MainWindow(QMainWindow):
         sess.model.append_entries(entries)
         self._maybe_resolve_native_frames(entries)
         if active:
-            if self.follow_check.isChecked() and was_at_bottom:
+            if self.follow_btn.isChecked() and was_at_bottom:
                 self._scroll_timer.start()  # coalesced follow scroll
             else:
                 self._scroll_timer.stop()  # user scrolled up (or off): cancel pending scroll

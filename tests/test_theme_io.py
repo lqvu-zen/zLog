@@ -1,7 +1,9 @@
 import pytest
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from zlog.core.theme import LIGHT
 from zlog.core.theme_io import is_valid_hex, theme_from_dict, theme_to_dict
+from zlog.ui.theme import build_stylesheet
 
 
 def test_is_valid_hex():
@@ -105,3 +107,26 @@ def test_bad_radius_falls_back_to_base(radius):
     theme = theme_from_dict(theme_to_dict(LIGHT) | {"radius": radius}, base=LIGHT)
     assert theme.radius == 6
     assert type(theme.radius) is int
+
+
+def test_old_theme_borrows_the_primary_button_colors_from_its_selection(qapp):
+    data = theme_to_dict(LIGHT)
+    for name in ("accent", "accent_text", "accent_hover"):
+        del data[name]
+    data["selection_bg"] = "#884400"
+    data["selection_text"] = "#eeeeee"
+
+    theme = theme_from_dict(data, LIGHT)
+
+    assert (theme.accent, theme.accent_text, theme.accent_hover) == (
+        "#884400",
+        "#eeeeee",
+        "#884400",
+    )
+    host = QWidget()
+    host.setObjectName("headerBar")
+    button = QPushButton(host)
+    button.setObjectName("primaryButton")
+    button.resize(80, 30)
+    host.setStyleSheet(build_stylesheet(theme))
+    assert button.grab().toImage().pixelColor(8, 8).name() == "#884400"

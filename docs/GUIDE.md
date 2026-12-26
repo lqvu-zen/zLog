@@ -22,19 +22,20 @@ PC** in the device box; see "Debugging a Windows app" below).
 
 ## The window at a glance
 
-- A **device bar** holds the **Device** dropdown and the stream controls:
-  refresh, start, stop, clear, a **Follow** toggle, and jump-to-oldest / newest.
-  An **App** selector sits on the same bar: **Load** fills it with the
-  process/package names seen in the current log *and*, on Windows, the ones
-  currently running on this PC (a name in both is marked **●**); pick one and
-  **Apply** filters the view (a `proc:` token) — the selection and the query
-  stay in sync. **Launch App…** starts a program and captures it from its very
-  first line (see "Launching the app from zLog" below).
-- Below it, a **filter bar** holds the **query bar** on its own full-width row,
-  with a **Level** dropdown for the minimum severity.
-- The menu bar has **File**, **View**, and **Settings…**. File handles open/save,
-  sessions, and export; View holds commands and navigation (clear filters, problems,
-  bookmarks, zoom, presets, tag summary); **Settings…** opens the preferences dialog.
+- A **device bar** holds the **Device** dropdown (with refresh and **Wi-Fi…**), one
+  **Start** / **Stop** button for the active tab, **Pause**, **Launch App…**, clear the
+  view and **Clear device**, then a **Follow** toggle with jump-to-oldest / newest.
+  An **App** selector sits on the same bar: the refresh button beside it fills it with
+  the process/package names seen in the current log *and*, on Windows, the ones
+  currently running on this PC (a name in both is marked **●**); picking one, or
+  pressing Enter, filters the view (a `proc:` token), and the selection and the query
+  stay in sync. Clearing the box removes the filter. **Level** sets the minimum
+  severity, and **Symbols** holds the crash mapping and native symbols.
+- Below it, the **query bar** has its own full-width row. While it holds free text,
+  the match count and previous / next chevrons (F3 / Shift+F3) show inside it.
+- The menu bar has **File**, **View** and **Help**. File handles open/save, sessions,
+  export and **Settings…** (Ctrl+,); View holds commands and navigation (clear
+  filters, problems, bookmarks, zoom, presets, tag summary).
 - A **Saved Filters** sidebar (left) lists your saved query presets for one-click use.
   It stays hidden until you save your first filter.
 - **View → Restore Tabs on Launch** brings back the tabs you had open — each file
@@ -64,7 +65,7 @@ Pick your device from **Device** (press refresh if it isn't listed yet), then cl
 - **Follow** (on by default) keeps the view pinned to the newest line. Turn it off
   to scroll back through history without being pulled to the bottom; the jump buttons
   go to the oldest / newest line at any time.
-- **Clear** empties the view; **Stop** ends streaming.
+- The **✕** button empties the view; **Stop** ends streaming.
 
 ## Following a log file (tail -f)
 
@@ -104,17 +105,18 @@ Windows-only feature; on other platforms the action reports that and does nothin
 
 ### Focusing on one app
 
-The **App** selector on the device bar is your control for this. **Load** lists
-names seen in the current log plus (on Windows) everything currently running, so
-**Apply** narrows the view to whichever you pick — a `proc:<name>` token that
-combines with everything else (`level:E`, excludes, presets). If a name hasn't
-logged anything yet, it still shows up once it's running — Load again to pick it
-up. For one exact process among several sharing a name, right-click an existing
+The **App** selector on the device bar is your control for this. Its refresh button
+lists names seen in the current log plus (on Windows) everything currently running;
+picking one (or typing a name and pressing Enter) narrows the view to it — a
+`proc:<name>` token that combines with everything else (`level:E`, excludes,
+presets). Clear the box to remove the filter. If a name hasn't logged anything yet,
+it still shows up once it's running — refresh the list again to pick it up. For one
+exact process among several sharing a name, right-click an existing
 line from it and use **Filter to… → PID** instead.
 
 ### Launching the app from zLog
 
-**Launch App…** (on the App row, or **File → Launch App…**) starts a program and
+**Launch App…** (next to Start, or **File → Launch App…**) starts a program and
 captures it from its very first line — something you can't get by attaching to
 an app that's already running. Choose the program (plus optional arguments and
 working directory) and zLog opens a tab named after it, capturing **both** its
@@ -135,6 +137,14 @@ process/thread id to `pid`/`tid`, and severity to level (Critical/Error →
 `pid:`, and Tag Summary all work exactly as they do for logcat. **Security**
 normally needs an elevated (administrator) zLog. **Stop** ends the capture.
 Windows-only; the action reports that and does nothing elsewhere.
+
+## Symbols for crash traces
+
+**Symbols** on the device bar opens a small panel. **Load mapping…** takes a
+ProGuard/R8 `mapping.txt` and **Load symbols…** a folder of native libraries; crash
+traces are then shown deobfuscated while **Symbolicate** is ticked. **Remove
+mapping** and **Remove symbols** unload them. The button shows a dot when something
+is loaded, and its tooltip names it.
 
 ## Filtering with the query bar
 
@@ -184,7 +194,7 @@ Filtering by tag or any field works the same way:
 
 ## Settings
 
-**Settings…** (menu bar, after View) opens a tabbed preferences dialog. Changes apply
+**File → Settings…** (Ctrl+,) opens a tabbed preferences dialog. Changes apply
 on **OK** and are remembered across launches:
 
 - **Appearance** — theme (Light/Dark), font size offset, show/hide the detail pane.
