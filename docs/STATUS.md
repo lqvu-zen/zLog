@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:00 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:01 (UTC+7).
 
 ## Roles
 
@@ -20,7 +20,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 | Release | What | Plan |
 |---|---|---|
-| 1.5.0, not scheduled | header refresh; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
+| 1.5.0, not scheduled | header refresh, Android crash reports and app files; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
 ## Where we are (2026-12-26)
 
@@ -41,13 +41,6 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 |---|---|---|
 | none | | |
 
-## User suggestions, not yet decided
-
-Passed on by the maintainer 2026-12-26 20:56. None is in a plan. To be brainstormed after the header refresh, outside 1.5.0.
-
-- **Crash reports:** fetch them from the app, on Android (iOS parked).
-- **App files:** fetch files from an app's folder, on Android (iOS parked).
-
 ## Parked and dropped
 
 - **Parked:** `custom-log-format-preset.md` (needs sample lines), `multi-line-entries.md`.
@@ -56,6 +49,7 @@ Passed on by the maintainer 2026-12-26 20:56. None is in a plan. To be brainstor
 
 ## Decision log
 
+- 2026-12-26 21:01: **Android crash reports and app files go into 1.5.0.** Replaces the 21:00 line. Steps 3 and 4, each stopping at its design for approval; iOS stays parked.
 - 2026-12-26 21:00: **Android crash reports and app files come later, outside 1.5.0.** Brainstorm them after the header refresh.
 - 2026-12-26 20:59: **The next release is 1.5.0, planned in `release-1.5.0.md`.** Step 1 finishes the header refresh; the release step stays gated.
 - 2026-12-26 20:57: **iOS support is parked; the header refresh is finished first.** Covers iOS logs, crash reports and app files.

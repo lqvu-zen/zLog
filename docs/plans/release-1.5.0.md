@@ -1,11 +1,13 @@
-# zLog v1.5.0: header refresh
+# zLog v1.5.0: header refresh, Android crash reports and app files
 
 _Created 2026-12-26 by the project manager from the maintainer's decisions. Replaces nothing. Each code step goes through the devflow agent team via its skill._
 
 ## Goals
 
 1. The header shows what is used every minute, with one clearly primary action, and the rare symbol controls stop costing a row.
-2. Ship **1.5.0** by hand as **Release** says, when the maintainer says the app is good enough.
+2. An Android app's saved crash reports can be fetched and read in zLog.
+3. Files can be copied from an Android app's folder to the PC.
+4. Ship **1.5.0** by hand as **Release** says, when the maintainer says the app is good enough.
 
 ## Who does what
 
@@ -13,6 +15,8 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 |---|---|---|
 | 1 Header refresh | coding session | `/devflow:add-feature` |
 | 2 Release 1.5.0 | maintainer | by hand; the maintainer names the version |
+| 3 Android crash reports | coding session | `/devflow:add-feature` |
+| 4 Android app files | coding session | `/devflow:add-feature` |
 
 ## Steps
 
@@ -35,13 +39,41 @@ _Added 2026-12-26 from the maintainer's decision._
 Release by hand as **Release** in `.claude/devflow.md` says, including its Checklist. The human checks still open from the chrome refresh (listed in `docs/STATUS.md`) are done here if not before.
 
 **Files:** `CHANGELOG.md`, `src/zlog/__init__.py`, `pyproject.toml`, `uv.lock`.
-**Needs** 1, plus green CI.
+**Needs** 1, 3, 4, plus green CI.
 **Gate:** the maintainer says the app is good enough to release.
 **Done when** v1.5.0 is published with `zlog-v1.5.0-win64.zip` and the Checklist is ticked.
 
+### 3 — Android crash reports
+
+_Added 2026-12-26 from user feedback and the maintainer's decision._
+
+Users want to get an Android app's crash reports through zLog, beyond what scrolls past in the live log. Not designed yet. The design settles, for the maintainer to approve: what counts as a crash report (the crash log buffer, the system's saved reports, tombstones, a bugreport), what is readable on a normal, unrooted device, and how a report is shown and saved. `src/zlog/core/native_trace.py` and `native_symbols.py` already handle native traces, and loaded mappings deobfuscate crash traces (VI-04). Android only: iOS is parked.
+
+Behaviour map: a new entry for fetching crash reports; VI-04 for how fetched traces are deobfuscated.
+
+**Files:** `src/zlog/adb/crash_reports.py` (new), `src/zlog/ui/crash_reports_dialog.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_crash_reports.py` (new), `tests/test_crash_reports_dialog.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`, possibly `src/zlog/core/crash_reports.py` (new).
+**Needs** 1.
+**Escalate:** it runs `adb` commands.
+**Gate:** the maintainer approves the design at the design stop.
+**Done when** tests with a faked `adb` cover fetching, no reports, no device and a refused read; the window stays responsive while fetching; the new map entry names its tests.
+
+### 4 — Android app files
+
+_Added 2026-12-26 from user feedback and the maintainer's decision._
+
+Users want to copy files from an Android app's folder to the PC. Not designed yet. The design settles, for the maintainer to approve: which folders are offered (private app storage, external storage), what happens for an app that does not allow access (private storage is normally readable only for debuggable builds, to be checked), and whether the user browses a tree or downloads a whole folder. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked.
+
+Behaviour map: a new entry for copying app files.
+
+**Files:** `src/zlog/adb/app_files.py` (new), `src/zlog/ui/app_files_dialog.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_app_files.py` (new), `tests/test_app_files_dialog.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`.
+**Needs** 1.
+**Escalate:** it runs `adb` commands and writes files named by the device.
+**Gate:** the maintainer approves the design at the design stop.
+**Done when** tests with a faked `adb` cover listing, copying, a refused app, no device and a device file name that tries to leave the chosen folder; the window stays responsive while copying; the new map entry names its tests.
+
 ## Order
 
-1, the header refresh. Then 2, the release, by hand.
+1, the header refresh. Then 3, then 4: they share the menu and the main window, so one at a time. Then 2, the release, by hand.
 
 ## Status
 
@@ -49,3 +81,5 @@ Release by hand as **Release** in `.claude/devflow.md` says, including its Check
 | --- | --- |
 | 1 Header refresh | — |
 | 2 Release 1.5.0 | — |
+| 3 Android crash reports | — |
+| 4 Android app files | — |
