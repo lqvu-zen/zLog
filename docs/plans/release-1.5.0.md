@@ -108,7 +108,7 @@ The section states what the user needs (Apple's device service on the PC, **Trus
 
 | Step | State |
 | --- | --- |
-| 1 Header refresh | stopped (2026-12-26 21:12): `test_typing_in_query_bar_is_debounced` fails when the touched test files share a process; built and uncommitted in the working tree, not reviewed; see Tried |
+| 1 Header refresh | in progress (2026-12-26 21:19) |
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
