@@ -20,7 +20,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 | Release | What | Plan |
 |---|---|---|
-| 1.5.0, not scheduled | header refresh, Android crash reports and file explorer, an iPhone logs guide section; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
+| 1.5.0, not scheduled | header refresh, Android crash reports and file explorer, iPhone support through go-ios; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
 ## Where we are (2026-12-26)
 
@@ -50,6 +50,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-26 21:30: **The open iPhone plan questions go by the project manager's picks** ("go as your recommendations"). Ship without crash reports or files if only that one fails the trial; list Xcode-installed apps; no merged view, `--tail`, Wi-Fi or symbolication; setup only from File → Set up iPhone…; fix the saved-log bug for missing thread IDs only; tag is the subsystem, else the process; Windows only; step 5 rewritten as the iPhone guide section.
 - 2026-12-26 21:20: **iPhone support uses go-ios, downloaded on request, as Android uses `adb`.** Replaces the "no separate tool" line stamped 21:26 (that stamp and 21:22 ran ahead of the clock).
 - 2026-12-26 21:16: **The file explorer starts from an app's folders, then `/sdcard` and a path box.** "Device Files…", app route built first; no upload, delete, rename, edit, preview, sync or root. Picked from the step 4 brainstorm.
 - 2026-12-26 21:26: **zLog covers iPhone support itself, with no separate tool.** Replaces the go-ios choice of 21:22. Own code or a bundled Python library is still open; the iPhone steps are not in the plan yet.
