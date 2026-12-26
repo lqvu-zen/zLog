@@ -1,7 +1,7 @@
 # Plan: Header refresh — one primary action, rare controls out of the way
 
 - **Status:** In progress
-- **Tried:** 2026-12-26 designed to the plan's text: `accent` text on `button_pressed` for checked Follow (1.83 Dark, 2.67 Solarized, 3.16 Light) and `accent` = `selection_bg` (3.41 button text in Solarized) fail 4.5:1.
+- **Tried:** 2026-12-26 designed to the plan's text: `accent` text on `button_pressed` for checked Follow (1.83 Dark, 2.67 Solarized, 3.16 Light) and `accent` = `selection_bg` (3.41 button text in Solarized) fail 4.5:1. Then 2026-12-26 implementer used both fix rounds: 606 passed, 1 failed; the failing test passes with its own file, and the implementer saw it fail the same way on the untouched code in that order (not independently checked).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-chrome-refresh.md](../archive/ui-chrome-refresh.md) (the other half of this review); [single-header-bar.md](../archive/single-header-bar.md), [two-bar-header.md](../archive/two-bar-header.md), [toolbar-tidy.md](../archive/toolbar-tidy.md) (earlier passes this builds on); [crash-symbolication.md](../archive/crash-symbolication.md) (the symbol row); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`) whose principles this applies: one filled thing per area, quiet until needed

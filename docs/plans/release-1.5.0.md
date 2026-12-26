@@ -34,6 +34,8 @@ Behaviour map: SO-12, FI-09, FI-10, VI-04, VI-05, VI-11, ST-09.
 **Needs** nothing.
 **Done when** the tests the map rows above name pass; the header behaves the same for every source (device, This PC, followed file, Docker, network); the screenshots `header-idle`, `header-streaming` and `symbols-popup` read correctly in Light and Dark; the **Verify** commands and CI are green.
 
+**Tried:** 2026-12-26 implementer used both fix rounds: 606 passed, 1 failed; the failing test passes with its own file, and the implementer saw it fail the same way on the untouched code in that order (not independently checked).
+
 ### 2 — Release 1.5.0
 
 _Added 2026-12-26 from the maintainer's decision._
@@ -93,7 +95,7 @@ The section states what the user needs (Apple's device service on the PC, **Trus
 
 | Step | State |
 | --- | --- |
-| 1 Header refresh | — |
+| 1 Header refresh | stopped (2026-12-26 21:12): `test_typing_in_query_bar_is_debounced` fails when the touched test files share a process; built and uncommitted in the working tree, not reviewed; see Tried |
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
