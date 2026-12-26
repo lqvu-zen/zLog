@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:57 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:59 (UTC+7).
 
 ## Roles
 
@@ -20,7 +20,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 | Release | What | Plan |
 |---|---|---|
-| not scheduled | no release until the maintainer says the app is good enough | none |
+| 1.5.0, not scheduled | header refresh; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
 ## Where we are (2026-12-26)
 
@@ -56,6 +56,7 @@ Passed on by the maintainer 2026-12-26 20:56. None is in a plan.
 
 ## Decision log
 
+- 2026-12-26 20:59: **The next release is 1.5.0, planned in `release-1.5.0.md`.** Step 1 finishes the header refresh; the release step stays gated.
 - 2026-12-26 20:57: **iOS support is parked; the header refresh is finished first.** Covers iOS logs, crash reports and app files.
 - 2026-12-26 20:55: **Finished plans are archived.** Done, Abandoned and Superseded plans move to `docs/archive/`, indexed in its README; `docs/plans/` keeps open work only.
 - 2026-12-25 09:48: **Header refresh questions settled as recommended.** Symbols in a header popover, a new `accent` theme token, Launch App… next to Start (the project manager's pick, the plan named none).
