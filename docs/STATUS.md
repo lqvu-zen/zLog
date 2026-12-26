@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:56 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:57 (UTC+7).
 
 ## Roles
 
@@ -45,17 +45,18 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 Passed on by the maintainer 2026-12-26 20:56. None is in a plan.
 
-- **iOS logs:** capture logs from an iPhone or iPad, as zLog does for Android.
-- **Crash reports:** fetch them from the app, on iOS and Android.
-- **App files:** fetch files from an app's folder, on iOS and Android.
+- **Crash reports:** fetch them from the app, on Android (iOS parked).
+- **App files:** fetch files from an app's folder, on Android (iOS parked).
 
 ## Parked and dropped
 
 - **Parked:** `custom-log-format-preset.md` (needs sample lines), `multi-line-entries.md`.
+- **Parked:** iOS support (logs, crash reports, app files), suggested by users.
 - **Dropped:** ETW tracing.
 
 ## Decision log
 
+- 2026-12-26 20:57: **iOS support is parked; the header refresh is finished first.** Covers iOS logs, crash reports and app files.
 - 2026-12-26 20:55: **Finished plans are archived.** Done, Abandoned and Superseded plans move to `docs/archive/`, indexed in its README; `docs/plans/` keeps open work only.
 - 2026-12-25 09:48: **Header refresh questions settled as recommended.** Symbols in a header popover, a new `accent` theme token, Launch App… next to Start (the project manager's pick, the plan named none).
 - 2026-12-25 09:46: **Both UI refresh plans approved, and they come first.** Replaces the 09:40 line that left the header refresh Draft; chrome is still built first, one at a time.
