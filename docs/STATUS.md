@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:04 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:06 (UTC+7).
 
 ## Roles
 
@@ -20,7 +20,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 | Release | What | Plan |
 |---|---|---|
-| 1.5.0, not scheduled | header refresh, Android crash reports and file explorer; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
+| 1.5.0, not scheduled | header refresh, Android crash reports and file explorer, an iPhone logs guide section; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
 ## Where we are (2026-12-26)
 
@@ -44,11 +44,14 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Parked and dropped
 
 - **Parked:** `custom-log-format-preset.md` (needs sample lines), `multi-line-entries.md`.
-- **Parked:** iOS support (logs, crash reports, app files), suggested by users.
+- **Parked:** iOS support (logs, crash reports, app files), suggested by users. If unparked: iPhones in the device picker through go-ios, logs first; nothing has been tried on an iPhone.
+- **Parked:** log formats for launched apps, with a built-in iOS syslog format; needs sample lines from an iPhone.
 - **Dropped:** ETW tracing.
 
 ## Decision log
 
+- 2026-12-26 21:06: **iOS gets a guide recipe, not code.** Step 5 of 1.5.0: run a syslog tool through Launch App, Apple's tools for crash logs and files. iOS support stays parked.
+- 2026-12-26 21:06: **The crash reports and file explorer dialogs have no `adb` built into them.** Cheap now, a rework later; does not unpark iOS.
 - 2026-12-26 21:04: **Step 4 of 1.5.0 is a file explorer, not only copying.** Browse files and folders on the Android device, then download or copy them to the PC.
 - 2026-12-26 21:01: **Android crash reports and app files go into 1.5.0.** Replaces the 21:00 line. Steps 3 and 4, each stopping at its design for approval; iOS stays parked.
 - 2026-12-26 21:00: **Android crash reports and app files come later, outside 1.5.0.** Brainstorm them after the header refresh.

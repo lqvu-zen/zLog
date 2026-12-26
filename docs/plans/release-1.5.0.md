@@ -8,6 +8,7 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 2. An Android app's saved crash reports can be fetched and read in zLog.
 3. Files and folders on an Android device can be browsed, and downloaded or copied to the PC.
 4. Ship **1.5.0** by hand as **Release** says, when the maintainer says the app is good enough.
+5. The guide says how to read iPhone logs with what zLog already has.
 
 ## Who does what
 
@@ -17,6 +18,7 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 | 2 Release 1.5.0 | maintainer | by hand; the maintainer names the version |
 | 3 Android crash reports | coding session | `/devflow:add-feature` |
 | 4 Android file explorer | coding session | `/devflow:add-feature` |
+| 5 iPhone logs in the guide | coding session | `/devflow:add-feature` |
 
 ## Steps
 
@@ -39,7 +41,7 @@ _Added 2026-12-26 from the maintainer's decision._
 Release by hand as **Release** in `.claude/devflow.md` says, including its Checklist. The human checks still open from the chrome refresh (listed in `docs/STATUS.md`) are done here if not before.
 
 **Files:** `CHANGELOG.md`, `src/zlog/__init__.py`, `pyproject.toml`, `uv.lock`.
-**Needs** 1, 3, 4, plus green CI.
+**Needs** 1, 3, 4, 5, plus green CI.
 **Gate:** the maintainer says the app is good enough to release.
 **Done when** v1.5.0 is published with `zlog-v1.5.0-win64.zip` and the Checklist is ticked.
 
@@ -47,7 +49,7 @@ Release by hand as **Release** in `.claude/devflow.md` says, including its Check
 
 _Added 2026-12-26 from user feedback and the maintainer's decision._
 
-Users want to get an Android app's crash reports through zLog, beyond what scrolls past in the live log. Not designed yet. The design settles, for the maintainer to approve: what counts as a crash report (the crash log buffer, the system's saved reports, tombstones, a bugreport), what is readable on a normal, unrooted device, and how a report is shown and saved. `src/zlog/core/native_trace.py` and `native_symbols.py` already handle native traces, and loaded mappings deobfuscate crash traces (VI-04). Android only: iOS is parked.
+Users want to get an Android app's crash reports through zLog, beyond what scrolls past in the live log. Not designed yet. The design settles, for the maintainer to approve: what counts as a crash report (the crash log buffer, the system's saved reports, tombstones, a bugreport), what is readable on a normal, unrooted device, and how a report is shown and saved. `src/zlog/core/native_trace.py` and `native_symbols.py` already handle native traces, and loaded mappings deobfuscate crash traces (VI-04). Android only: iOS is parked. By the maintainer's decision the dialog has no `adb` built into it: fetching stays behind the `adb` module, so another kind of device could supply reports later.
 
 Behaviour map: a new entry for fetching crash reports; VI-04 for how fetched traces are deobfuscated.
 
@@ -55,13 +57,13 @@ Behaviour map: a new entry for fetching crash reports; VI-04 for how fetched tra
 **Needs** 1.
 **Escalate:** it runs `adb` commands.
 **Gate:** the maintainer approves the design at the design stop.
-**Done when** tests with a faked `adb` cover fetching, no reports, no device and a refused read; the window stays responsive while fetching; the new map entry names its tests.
+**Done when** tests with a faked `adb` cover fetching, no reports, no device and a refused read; a test drives the dialog with a stand-in source that is not `adb`; the window stays responsive while fetching; the new map entry names its tests.
 
 ### 4 — Android file explorer
 
 _Added 2026-12-26 from user feedback and the maintainer's decision._
 
-The user explores the files and folders on an Android device inside zLog, and downloads or copies the chosen files or folders to the PC. App folders are part of this, as far as the device allows. Nothing on the device is changed. Not designed yet. The design settles, for the maintainer to approve: where browsing starts and how an app's folder is reached, what is shown for a folder the device refuses (private app storage is normally readable only for debuggable builds, to be checked), and how progress, cancelling and name clashes on the PC work. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked.
+The user explores the files and folders on an Android device inside zLog, and downloads or copies the chosen files or folders to the PC. App folders are part of this, as far as the device allows. Nothing on the device is changed. Not designed yet. The design settles, for the maintainer to approve: where browsing starts and how an app's folder is reached, what is shown for a folder the device refuses (private app storage is normally readable only for debuggable builds, to be checked), and how progress, cancelling and name clashes on the PC work. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked. By the maintainer's decision the dialog has no `adb` built into it: listing and copying stay behind the `adb` module, so another kind of device could supply files later.
 
 Behaviour map: a new entry for browsing device files and one for copying them to the PC.
 
@@ -69,11 +71,23 @@ Behaviour map: a new entry for browsing device files and one for copying them to
 **Needs** 1.
 **Escalate:** it runs `adb` commands and writes files named by the device.
 **Gate:** the maintainer approves the design at the design stop.
-**Done when** tests with a faked `adb` cover listing and opening folders, copying a file and a whole folder, a refused folder, no device and a device file name that tries to leave the chosen PC folder; the window stays responsive while listing and copying; the new map entries name their tests.
+**Done when** tests with a faked `adb` cover listing and opening folders, copying a file and a whole folder, a refused folder, no device and a device file name that tries to leave the chosen PC folder; a test drives the dialog with a stand-in source that is not `adb`; the window stays responsive while listing and copying; the new map entries name their tests.
+
+### 5 — iPhone logs in the guide
+
+_Added 2026-12-26 from user suggestions and the maintainer's decision._
+
+Users suggested iOS support, which stays parked. Until then, an "iPhone logs" section in `docs/GUIDE.md` says how to read an iPhone's syslog by running a third-party tool through **Launch App…**, and to use Apple's own tools for crash logs and app files. No code. The session checks the tool and its command against the tool's current docs (go-ios and pymobiledevice3 both have a syslog command), and `src/zlog/winlog/launcher.py` for what Launch App does with the output.
+
+The section states what the user needs (Apple's device service on the PC, **Trust** on the phone, the tool) and what they don't get: times are arrival times, levels are guessed and the tag is the program's name, so `level:`, `tag:` and app filtering barely work. None of this has been tried on an iPhone, and the section says so until the maintainer reports a try.
+
+**Files:** `docs/GUIDE.md`.
+**Needs** 1.
+**Done when** the guide has the section with the command, the requirements, the limits and whether it was tried on an iPhone; no file under `src/` or `tests/` changes; no behaviour-map entry is added, as nothing zLog does changes.
 
 ## Order
 
-1, the header refresh. Then 3, then 4: they share the menu and the main window, so one at a time. Then 2, the release, by hand.
+1, the header refresh. Then 3, then 4: they share the menu and the main window, so one at a time. Then 5, the guide section, which edits `docs/GUIDE.md` as 3 and 4 do. Then 2, the release, by hand.
 
 ## Status
 
@@ -83,3 +97,4 @@ Behaviour map: a new entry for browsing device files and one for copying them to
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
+| 5 iPhone logs in the guide | — |
