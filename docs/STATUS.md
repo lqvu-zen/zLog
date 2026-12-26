@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:59 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:00 (UTC+7).
 
 ## Roles
 
@@ -43,7 +43,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## User suggestions, not yet decided
 
-Passed on by the maintainer 2026-12-26 20:56. None is in a plan.
+Passed on by the maintainer 2026-12-26 20:56. None is in a plan. To be brainstormed after the header refresh, outside 1.5.0.
 
 - **Crash reports:** fetch them from the app, on Android (iOS parked).
 - **App files:** fetch files from an app's folder, on Android (iOS parked).
@@ -56,6 +56,7 @@ Passed on by the maintainer 2026-12-26 20:56. None is in a plan.
 
 ## Decision log
 
+- 2026-12-26 21:00: **Android crash reports and app files come later, outside 1.5.0.** Brainstorm them after the header refresh.
 - 2026-12-26 20:59: **The next release is 1.5.0, planned in `release-1.5.0.md`.** Step 1 finishes the header refresh; the release step stays gated.
 - 2026-12-26 20:57: **iOS support is parked; the header refresh is finished first.** Covers iOS logs, crash reports and app files.
 - 2026-12-26 20:55: **Finished plans are archived.** Done, Abandoned and Superseded plans move to `docs/archive/`, indexed in its README; `docs/plans/` keeps open work only.
