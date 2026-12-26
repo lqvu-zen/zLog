@@ -50,6 +50,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-26 21:20: **iPhone support uses go-ios, downloaded on request, as Android uses `adb`.** Replaces the "no separate tool" line stamped 21:26 (that stamp and 21:22 ran ahead of the clock).
 - 2026-12-26 21:16: **The file explorer starts from an app's folders, then `/sdcard` and a path box.** "Device Files…", app route built first; no upload, delete, rename, edit, preview, sync or root. Picked from the step 4 brainstorm.
 - 2026-12-26 21:26: **zLog covers iPhone support itself, with no separate tool.** Replaces the go-ios choice of 21:22. Own code or a bundled Python library is still open; the iPhone steps are not in the plan yet.
 - 2026-12-26 21:22: **The iPhone tool is go-ios.** libimobiledevice is a reference to learn from, not a second tool; whether to use a Python library as well is open.
