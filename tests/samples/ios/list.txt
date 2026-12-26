@@ -1,0 +1,1 @@
+{"deviceList":[{"Udid":"00000000-0000000000000000","ProductName":"iPhone OS","ProductType":"iPhone15,4","ProductVersion":"27.2.1","ConnectionType":"USB"}]}

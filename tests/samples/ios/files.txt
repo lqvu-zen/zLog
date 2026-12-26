@@ -1,0 +1,40 @@
+### ios fsync --app=com.example.notes tree --path=.
+exit code: 0
+--- stdout
+--- stderr
+{"time":"2026-12-26T21:39:47.1309268+07:00","level":"WARN","msg":"go-ios agent is not running. You might need to start it with 'ios tunnel start' for ios17+. Use ENABLE_GO_IOS_AGENT=user for userspace tunnel or ENABLE_GO_IOS_AGENT=kernel for kernel tunnel for the experimental daemon mode."}
+{"time":"2026-12-26T21:39:47.1527227+07:00","level":"INFO","msg":"no udid specified using first device in list","module":"go-ios","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:47.2800676+07:00","level":"INFO","msg":"VendContainer was denied, falling back to VendDocuments","module":"go-ios/house_arrest","udid":"00000000-0000000000000000","bundleID":"com.example.notes","err":"InstallationLookupFailed"}
+### ios fsync --app=com.example.notes tree --path=Documents
+exit code: 0
+--- stdout
+|-events.db
+--- stderr
+{"time":"2026-12-26T21:39:48.7037884+07:00","level":"WARN","msg":"go-ios agent is not running. You might need to start it with 'ios tunnel start' for ios17+. Use ENABLE_GO_IOS_AGENT=user for userspace tunnel or ENABLE_GO_IOS_AGENT=kernel for kernel tunnel for the experimental daemon mode."}
+{"time":"2026-12-26T21:39:48.7219529+07:00","level":"INFO","msg":"no udid specified using first device in list","module":"go-ios","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:48.8400023+07:00","level":"INFO","msg":"VendContainer was denied, falling back to VendDocuments","module":"go-ios/house_arrest","udid":"00000000-0000000000000000","bundleID":"com.example.notes","err":"InstallationLookupFailed"}
+### ios fsync --app=com.example.notes pull --srcPath=Documents/events.db --dstPath=<empty folder>
+exit code: 0
+--- stdout
+--- stderr
+{"time":"2026-12-26T21:39:50.297456+07:00","level":"WARN","msg":"go-ios agent is not running. You might need to start it with 'ios tunnel start' for ios17+. Use ENABLE_GO_IOS_AGENT=user for userspace tunnel or ENABLE_GO_IOS_AGENT=kernel for kernel tunnel for the experimental daemon mode."}
+{"time":"2026-12-26T21:39:50.3170165+07:00","level":"INFO","msg":"no udid specified using first device in list","module":"go-ios","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:50.4439462+07:00","level":"INFO","msg":"VendContainer was denied, falling back to VendDocuments","module":"go-ios/house_arrest","udid":"00000000-0000000000000000","bundleID":"com.example.notes","err":"InstallationLookupFailed"}
+### pull result
+files written: events.db, 16384 bytes, directly in the --dstPath folder
+### ios fsync --app=com.example.shop tree --path=.  (app without file sharing)
+exit code: 1
+--- stdout
+--- stderr
+{"time":"2026-12-26T21:39:52.1470016+07:00","level":"WARN","msg":"go-ios agent is not running. You might need to start it with 'ios tunnel start' for ios17+. Use ENABLE_GO_IOS_AGENT=user for userspace tunnel or ENABLE_GO_IOS_AGENT=kernel for kernel tunnel for the experimental daemon mode."}
+{"time":"2026-12-26T21:39:52.1664059+07:00","level":"INFO","msg":"no udid specified using first device in list","module":"go-ios","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:52.2899139+07:00","level":"INFO","msg":"VendContainer was denied, falling back to VendDocuments","module":"go-ios/house_arrest","udid":"00000000-0000000000000000","bundleID":"com.example.shop","err":"InstallationLookupFailed"}
+{"time":"2026-12-26T21:39:52.3892341+07:00","level":"ERROR","msg":"fsync: connect afc service failed","err":"house_arrest: VendContainer failed (InstallationLookupFailed) and the VendDocuments fallback failed (InstallationLookupFailed). Full container access requires an app installed with a developer profile; documents access requires the app to set UIFileSharingEnabled in its Info.plist"}
+### ios file ls --app=com.example.notes --path=Documents
+exit code: 1
+--- stdout
+--- stderr
+{"time":"2026-12-26T21:39:51.8892331+07:00","level":"WARN","msg":"go-ios agent is not running. You might need to start it with 'ios tunnel start' for ios17+. Use ENABLE_GO_IOS_AGENT=user for userspace tunnel or ENABLE_GO_IOS_AGENT=kernel for kernel tunnel for the experimental daemon mode."}
+{"time":"2026-12-26T21:39:51.9102561+07:00","level":"INFO","msg":"no udid specified using first device in list","module":"go-ios","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:51.9118042+07:00","level":"WARN","msg":"failed to get tunnel info","udid":"00000000-0000000000000000"}
+{"time":"2026-12-26T21:39:51.9123219+07:00","level":"ERROR","msg":"file command requires iOS 17+ with tunnel","err":"tunnel not running. Start with: ios tunnel start"}
