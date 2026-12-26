@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:06 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:16 (UTC+7).
 
 ## Roles
 
@@ -28,6 +28,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 - Last finished CI run on `main` (5f3d94a) is green; newer pushes are still running.
 - Landed and pushed: `b327ab6` Adopt devflow.
 - Done: the chrome refresh (`e16c5fb`, `68b7fcf`), now `docs/archive/ui-chrome-refresh.md`. A human still has to check it on Windows: the look, the Saved Filters width, double-click timing, a real Get adb… download, a live This PC capture.
+- 1.5.0 step 1 stopped (`cd7ba0b`): `test_typing_in_query_bar_is_debounced` fails when the touched test files share a process; see its Tried line.
 - In progress: `docs/plans/ui-header-refresh.md`; design questions answered (`e9e456d`), code uncommitted in the working tree. Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 - 187 finished plans moved to `docs/archive/`. Links to their old paths remain in `CLAUDE.md`, `docs/ROADMAP.md`, one project skill and code comments.
 
@@ -49,6 +50,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-26 21:16: **The file explorer starts from an app's folders, then `/sdcard` and a path box.** "Device Files…", app route built first; no upload, delete, rename, edit, preview, sync or root. Picked from the step 4 brainstorm.
 - 2026-12-26 21:26: **zLog covers iPhone support itself, with no separate tool.** Replaces the go-ios choice of 21:22. Own code or a bundled Python library is still open; the iPhone steps are not in the plan yet.
 - 2026-12-26 21:22: **The iPhone tool is go-ios.** libimobiledevice is a reference to learn from, not a second tool; whether to use a Python library as well is open.
 - 2026-12-26 21:10: **iOS device support goes into 1.5.0.** iPhones in the device picker through go-ios: logs, crash reports, app files. Unparks iOS; replaces the 20:57 parking and the 21:06 guide-recipe line. Steps being planned.

@@ -65,15 +65,28 @@ Behaviour map: a new entry for fetching crash reports; VI-04 for how fetched tra
 
 _Added 2026-12-26 from user feedback and the maintainer's decision._
 
-The user explores the files and folders on an Android device inside zLog, and downloads or copies the chosen files or folders to the PC. App folders are part of this, as far as the device allows. Nothing on the device is changed. Not designed yet. The design settles, for the maintainer to approve: where browsing starts and how an app's folder is reached, what is shown for a folder the device refuses (private app storage is normally readable only for debuggable builds, to be checked), and how progress, cancelling and name clashes on the PC work. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked. By the maintainer's decision the dialog has no `adb` built into it: listing and copying stay behind the `adb` module, so another kind of device could supply files later.
+The user explores the files and folders on an Android device inside zLog, in a **Device Files…** window, and copies the chosen files or folders to the PC with progress and Cancel. By the maintainer's pick the first starting point is an app's folders, private and shared, and that route is built first; then device storage (`/sdcard`) and a path box. Nothing on the device is changed. By the maintainer's decision the dialog has no `adb` built into it: listing and copying stay behind the `adb` module, so iPhone files can use the same window. This step is Android only.
 
-Behaviour map: a new entry for browsing device files and one for copying them to the PC.
+Not designed yet. The design settles, for the maintainer to approve:
 
-**Files:** `src/zlog/adb/device_files.py` (new), `src/zlog/ui/file_explorer.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_device_files.py` (new), `tests/test_file_explorer.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`.
+- whether private app storage can be listed and copied through `run-as` (normally debuggable builds only; not tried on a device);
+- a refused folder is shown as refused, never as empty, and what happens when only part of a folder is refused;
+- names Windows rejects, names that try to leave the chosen folder, and clashes with files already on the PC;
+- file contents are copied as raw bytes (the existing `adb` helpers read text);
+- listing and copying run off the UI thread (today's one-off `adb` calls run on it), and closing the window or zLog mid-copy stops the copy;
+- how an app is chosen: `src/zlog/adb/packages.py` lists third-party apps only.
+
+Ask the maintainer at the design stop: which files users meant, and from debug or release builds; and whether a copied log should open in zLog.
+
+Not in this step: upload, delete, rename, edit, preview, sync, root.
+
+Behaviour map: a new entry for browsing device files and one for copying them to the PC; SO-04 for offering Get adb… when `adb` is missing; ST-09 for the new menu action in the command palette.
+
+**Files:** `src/zlog/adb/device_files.py` (new), `src/zlog/ui/file_explorer.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_device_files.py` (new), `tests/test_file_explorer.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`, possibly `src/zlog/core/device_files.py` (new), `src/zlog/adb/packages.py`, `tests/test_main_window_dbwin.py`.
 **Needs** 1.
 **Escalate:** it runs `adb` commands and writes files named by the device.
 **Gate:** the maintainer approves the design at the design stop.
-**Done when** tests with a faked `adb` cover listing and opening folders, copying a file and a whole folder, a refused folder, no device and a device file name that tries to leave the chosen PC folder; a test drives the dialog with a stand-in source that is not `adb`; the window stays responsive while listing and copying; the new map entries name their tests.
+**Done when** tests with a faked `adb` cover listing and opening folders from an app and from `/sdcard`, a typed path, copying a file and a whole folder byte for byte, a refused folder, a partly refused folder, cancelling and closing mid-copy, a name clash on the PC, a name Windows rejects, no device and a device file name that tries to leave the chosen PC folder; a test drives the dialog with a stand-in source that is not `adb`; the action is disabled when This PC is selected; the window stays responsive while listing and copying; the new map entries name their tests.
 
 ### 5 — iPhone logs in the guide
 
