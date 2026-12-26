@@ -33,7 +33,7 @@ For the prioritized, cross-release picture these plans execute against, see the
 
 | Plan | Status | Summary |
 |---|---|---|
-| [release-1.5.0.md](release-1.5.0.md) | Approved | Header refresh, Android crash reports and app files; release locked until the maintainer says so |
+| [release-1.5.0.md](release-1.5.0.md) | Approved | Header refresh, Android crash reports and file explorer; release locked until the maintainer says so |
 | [ui-header-refresh.md](ui-header-refresh.md) | In progress | UI review 2026-12: one primary Start/Stop, quiet header buttons, symbol row into a Symbols popup, simpler App group |
 | [custom-log-format-preset.md](custom-log-format-preset.md) | Draft — optional follow-up, blocked on sample lines | Ship one project's format as a built-in default, after the editor exists |
 | [multi-line-entries.md](multi-line-entries.md) | Draft — deferred | Stack traces/payloads as one entry — recorded so the decision isn't re-litigated |

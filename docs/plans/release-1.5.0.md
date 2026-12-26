@@ -1,4 +1,4 @@
-# zLog v1.5.0: header refresh, Android crash reports and app files
+# zLog v1.5.0: header refresh, Android crash reports and file explorer
 
 _Created 2026-12-26 by the project manager from the maintainer's decisions. Replaces nothing. Each code step goes through the devflow agent team via its skill._
 
@@ -6,7 +6,7 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 
 1. The header shows what is used every minute, with one clearly primary action, and the rare symbol controls stop costing a row.
 2. An Android app's saved crash reports can be fetched and read in zLog.
-3. Files can be copied from an Android app's folder to the PC.
+3. Files and folders on an Android device can be browsed, and downloaded or copied to the PC.
 4. Ship **1.5.0** by hand as **Release** says, when the maintainer says the app is good enough.
 
 ## Who does what
@@ -16,7 +16,7 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 | 1 Header refresh | coding session | `/devflow:add-feature` |
 | 2 Release 1.5.0 | maintainer | by hand; the maintainer names the version |
 | 3 Android crash reports | coding session | `/devflow:add-feature` |
-| 4 Android app files | coding session | `/devflow:add-feature` |
+| 4 Android file explorer | coding session | `/devflow:add-feature` |
 
 ## Steps
 
@@ -57,19 +57,19 @@ Behaviour map: a new entry for fetching crash reports; VI-04 for how fetched tra
 **Gate:** the maintainer approves the design at the design stop.
 **Done when** tests with a faked `adb` cover fetching, no reports, no device and a refused read; the window stays responsive while fetching; the new map entry names its tests.
 
-### 4 — Android app files
+### 4 — Android file explorer
 
 _Added 2026-12-26 from user feedback and the maintainer's decision._
 
-Users want to copy files from an Android app's folder to the PC. Not designed yet. The design settles, for the maintainer to approve: which folders are offered (private app storage, external storage), what happens for an app that does not allow access (private storage is normally readable only for debuggable builds, to be checked), and whether the user browses a tree or downloads a whole folder. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked.
+The user explores the files and folders on an Android device inside zLog, and downloads or copies the chosen files or folders to the PC. App folders are part of this, as far as the device allows. Nothing on the device is changed. Not designed yet. The design settles, for the maintainer to approve: where browsing starts and how an app's folder is reached, what is shown for a folder the device refuses (private app storage is normally readable only for debuggable builds, to be checked), and how progress, cancelling and name clashes on the PC work. `src/zlog/adb/packages.py` already lists a device's packages. Android only: iOS is parked.
 
-Behaviour map: a new entry for copying app files.
+Behaviour map: a new entry for browsing device files and one for copying them to the PC.
 
-**Files:** `src/zlog/adb/app_files.py` (new), `src/zlog/ui/app_files_dialog.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_app_files.py` (new), `tests/test_app_files_dialog.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`.
+**Files:** `src/zlog/adb/device_files.py` (new), `src/zlog/ui/file_explorer.py` (new), `src/zlog/ui/menus.py`, `src/zlog/ui/main_window.py`, `tests/test_adb_device_files.py` (new), `tests/test_file_explorer.py` (new), `docs/BEHAVIOUR.md`, `docs/GUIDE.md`.
 **Needs** 1.
 **Escalate:** it runs `adb` commands and writes files named by the device.
 **Gate:** the maintainer approves the design at the design stop.
-**Done when** tests with a faked `adb` cover listing, copying, a refused app, no device and a device file name that tries to leave the chosen folder; the window stays responsive while copying; the new map entry names its tests.
+**Done when** tests with a faked `adb` cover listing and opening folders, copying a file and a whole folder, a refused folder, no device and a device file name that tries to leave the chosen PC folder; the window stays responsive while listing and copying; the new map entries name their tests.
 
 ## Order
 
@@ -82,4 +82,4 @@ Behaviour map: a new entry for copying app files.
 | 1 Header refresh | — |
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
-| 4 Android app files | — |
+| 4 Android file explorer | — |
