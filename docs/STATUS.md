@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:55 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 20:56 (UTC+7).
 
 ## Roles
 
@@ -40,6 +40,14 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 | # | Title | Where it is |
 |---|---|---|
 | none | | |
+
+## User suggestions, not yet decided
+
+Passed on by the maintainer 2026-12-26 20:56. None is in a plan.
+
+- **iOS logs:** capture logs from an iPhone or iPad, as zLog does for Android.
+- **Crash reports:** fetch them from the app, on iOS and Android.
+- **App files:** fetch files from an app's folder, on iOS and Android.
 
 ## Parked and dropped
 
