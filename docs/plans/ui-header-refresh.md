@@ -1,6 +1,6 @@
 # Plan: Header refresh — one primary action, rare controls out of the way
 
-- **Status:** In progress — stopped (2026-12-26 19:24): plan-mandated defect: the checked Follow look (M2) is 1.83:1 in Dark; design is ready, nothing implemented; waiting for the maintainer's decision; see Tried
+- **Status:** In progress
 - **Tried:** 2026-12-26 designed to the plan's text: `accent` text on `button_pressed` for checked Follow (1.83 Dark, 2.67 Solarized, 3.16 Light) and `accent` = `selection_bg` (3.41 button text in Solarized) fail 4.5:1.
 - **Owner:** Vũ
 - **Created:** 2026-12-15
@@ -122,3 +122,13 @@ None. Settled on 2026-12-25 by the maintainer's "go as your recommendations":
 - Symbols controls go in a header popover.
 - Launch App… moves next to Start (the plan named no recommendation; the project manager's pick).
 - A new `accent` token per theme, defaulting to `selection_bg`.
+
+Settled on 2026-12-26 by the maintainer ("approved, implement it with all seven recommendations"), overriding M2 and the Design table where they differ:
+
+- Checked Follow is normal text with a 2px `accent` underline and no fill.
+- Solarized Dark's `accent` is `#1f76b4`, not its `selection_bg`.
+- Match chevrons show whenever there is free text, with "0 matches".
+- Deleting the App text by hand clears the filter at once.
+- Symbols commands in menus or Ctrl+K are a separate change.
+- English, 100-200% scaling, desktop viewing distance.
+- This change also updates `docs/DESIGN.md` and `README.md`.
