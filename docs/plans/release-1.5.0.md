@@ -316,7 +316,7 @@ Behaviour map: step 4's entries for browsing and copying gain iPhones (W).
 
 | Step | State |
 | --- | --- |
-| 1 Header refresh | in progress (2026-12-26 21:19) |
+| 1 Header refresh | in progress (2026-12-26 21:19), waiting for the maintainer's yes |
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
