@@ -1,10 +1,10 @@
 # Plan: Built-in preset for a custom project log format
 
-- **Status:** Draft — optional follow-up to [custom-log-format-editor.md](custom-log-format-editor.md); **blocked on input** (see below)
+- **Status:** Draft — optional follow-up to [custom-log-format-editor.md](../archive/custom-log-format-editor.md); **blocked on input** (see below)
   <!-- Draft | Approved | In progress | Done | Abandoned -->
 - **Owner:** unassigned
 - **Created:** 2026-08-03
-- **Related:** [custom-log-format-editor.md](custom-log-format-editor.md), [unparsed-level-hides-log.md](unparsed-level-hides-log.md), [robust-parsing.md](robust-parsing.md), [multi-line-entries.md](multi-line-entries.md)
+- **Related:** [custom-log-format-editor.md](../archive/custom-log-format-editor.md), [unparsed-level-hides-log.md](../archive/unparsed-level-hides-log.md), [robust-parsing.md](../archive/robust-parsing.md), [multi-line-entries.md](multi-line-entries.md)
 
 ## Goal
 
@@ -15,7 +15,7 @@ fields.
 ## Read this first: do the editor instead
 
 **This plan is optional, and it should not be done before
-[custom-log-format-editor.md](custom-log-format-editor.md).**
+[custom-log-format-editor.md](../archive/custom-log-format-editor.md).**
 
 It was originally written as "phase 1 of two", on the reasoning that a single
 hard-coded pattern is cheap and ships value while the editor gets designed. Two
@@ -73,7 +73,7 @@ handful of pasted lines.
 the raw line in `message`. Adding one more pattern is a small change to a pure,
 70-line, fully-tested module — no dialog, no settings key, no persistence.
 
-If [custom-log-format-editor.md](custom-log-format-editor.md) has landed first
+If [custom-log-format-editor.md](../archive/custom-log-format-editor.md) has landed first
 (recommended), the shape changes: `_PATTERNS` will already have become a list of
 `LogFormat` values, so this becomes **one more `LogFormat(builtin=True)` entry**
 plus its tests, not a new regex constant wired into `parse_line`. Same outcome,
@@ -85,7 +85,7 @@ less code, and the ordering rules below still apply verbatim.
   `ERROR` → `E`; a timestamp normalization if the format's timestamp doesn't
   already sort lexicographically; tests built from the real sample lines.
 - **Out (non-goals):** any UI, user-editable formats
-  ([custom-log-format-editor.md](custom-log-format-editor.md)), multi-line
+  ([custom-log-format-editor.md](../archive/custom-log-format-editor.md)), multi-line
   entries ([multi-line-entries.md](multi-line-entries.md)), per-tab format
   selection (the editor plan owns that), and changing how the existing logcat
   patterns behave.
@@ -149,7 +149,7 @@ implementing, because it changes the file list.
   checks with `if entry.level:`, so an entry with no level is exempt from both
   the exact-set and min-level branches and stays visible regardless of the
   Level dropdown. (An earlier revision of this plan claimed the opposite and
-  named [unparsed-level-hides-log.md](unparsed-level-hides-log.md) as a
+  named [unparsed-level-hides-log.md](../archive/unparsed-level-hides-log.md) as a
   blocking prerequisite — that was wrong; see that plan's investigation note.
   It is now Done and unrelated to sequencing here.)
 - **But an all-unmapped format is still a bad outcome**, just a quieter one:

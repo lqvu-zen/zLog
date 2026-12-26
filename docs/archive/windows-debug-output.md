@@ -3,7 +3,7 @@
 - **Status:** Done  <!-- Draft | Approved | In progress | Done | Abandoned -->
 - **Owner:** unassigned
 - **Created:** 2026-07-24
-- **Related:** [merged-multidevice.md](merged-multidevice.md), [device-tabs.md](device-tabs.md), [open-in-new-tab.md](open-in-new-tab.md)
+- **Related:** [merged-multidevice.md](merged-multi-device.md), [device-tabs.md](device-tabs.md), [open-in-new-tab.md](open-in-new-tab.md)
 
 ## Goal
 
@@ -22,7 +22,7 @@ debugging with the existing `pid:` / `proc:` tokens.
   capture (no admin).
 - **Out (non-goals):** launch-and-capture of a console app's stdout/stderr, live
   file-follow (`tail -f`), ETW provider tracing, and the Windows **Event Log**
-  channels — each is a separate source and its own plan (see [backlog.md](backlog.md)).
+  channels — each is a separate source and its own plan (see [backlog.md](../plans/backlog.md)).
   Global/session-0 (services) capture beyond a best-effort note. Non-Windows: the
   source simply isn't offered.
 

@@ -4,7 +4,7 @@
   <!-- Draft | Approved | In progress | Done | Abandoned -->
 - **Owner:** unassigned
 - **Created:** 2026-08-03
-- **Related:** [custom-log-format-preset.md](custom-log-format-preset.md), [custom-log-format-editor.md](custom-log-format-editor.md), [stack-trace-folding.md](stack-trace-folding.md), [wrap-messages.md](wrap-messages.md)
+- **Related:** [custom-log-format-preset.md](custom-log-format-preset.md), [custom-log-format-editor.md](../archive/custom-log-format-editor.md), [stack-trace-folding.md](../archive/stack-trace-folding.md), [wrap-messages.md](../archive/wrap-messages.md)
 
 ## Goal
 
@@ -51,13 +51,13 @@ consequences that aren't obvious up front:
 
 ## What already exists, and may be enough
 
-**[stack-trace-folding.md](stack-trace-folding.md) (Done)** solves the most common
+**[stack-trace-folding.md](../archive/stack-trace-folding.md) (Done)** solves the most common
 case *presentationally*: `core/trace.py`'s `is_stack_frame` recognizes `at …` and
 `… N more` lines, and folding hides them under the nearest preceding non-frame
 line. Entries stay one-per-line — the model is untouched — but the user sees a
 collapsed trace.
 
-**[wrap-messages.md](wrap-messages.md) (Done)** already lets one entry render
+**[wrap-messages.md](../archive/wrap-messages.md) (Done)** already lets one entry render
 across several visual rows.
 
 So before building this, answer honestly: **is the real requirement "group these
@@ -139,6 +139,6 @@ equivalent trade and has been fine.
 - **Is generalizing `core/trace.py`'s continuation detection enough?** Answer this
   before anything else — it may close the whole plan for a fraction of the cost.
 - **Shape A or B?** B recommended above.
-- **Who supplies the continuation rule** — the format ([custom-log-format-editor.md](custom-log-format-editor.md))
+- **Who supplies the continuation rule** — the format ([custom-log-format-editor.md](../archive/custom-log-format-editor.md))
   or a global setting? If the format plans land first, the format is the natural
   owner.

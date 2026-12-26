@@ -3,7 +3,7 @@
 - **Status:** Done — level-gate premise didn't reproduce; shipped the status-bar note instead, see notes below  <!-- Draft | Approved | In progress | Done | Abandoned -->
 - **Owner:** unassigned
 - **Created:** 2026-08-03
-- **Related:** [custom-log-format-preset.md](custom-log-format-preset.md), [custom-log-format-editor.md](custom-log-format-editor.md), [robust-parsing.md](robust-parsing.md), [usable-without-adb.md](usable-without-adb.md)
+- **Related:** [custom-log-format-preset.md](../plans/custom-log-format-preset.md), [custom-log-format-editor.md](custom-log-format-editor.md), [robust-parsing.md](robust-parsing.md), [usable-without-adb.md](usable-without-adb.md)
 
 ## Goal
 
@@ -70,7 +70,7 @@ The same trap applies to any source that leaves `level` empty:
 unrecognized line from a followed file or an opened `.log` does the same.
 
 This is worth fixing **before** the custom-format work
-([custom-log-format-preset.md](custom-log-format-preset.md)), because "I pointed
+([custom-log-format-preset.md](../plans/custom-log-format-preset.md)), because "I pointed
 zLog at my log and it showed nothing" is exactly the first experience that feature
 is meant to improve — and the format work would mask this bug rather than fix it.
 

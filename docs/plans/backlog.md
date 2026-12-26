@@ -8,10 +8,10 @@
 
 Seven new candidates from a brainstorm session each got a Draft plan directly
 (see the [plans index](README.md)) rather than sitting here as one-liners:
-[network-log-source.md](network-log-source.md), [json-field-filter.md](json-field-filter.md),
-[directory-glob-follow.md](directory-glob-follow.md), [docker-log-source.md](docker-log-source.md),
-[cross-tab-search.md](cross-tab-search.md), [watch-webhook-notify.md](watch-webhook-notify.md),
-[bookmark-note-export.md](bookmark-note-export.md). None are Approved yet — each
+[network-log-source.md](../archive/network-log-source.md), [json-field-filter.md](../archive/json-field-filter.md),
+[directory-glob-follow.md](../archive/directory-glob-follow.md), [docker-log-source.md](../archive/docker-log-source.md),
+[cross-tab-search.md](../archive/cross-tab-search.md), [watch-webhook-notify.md](../archive/watch-webhook-notify.md),
+[bookmark-note-export.md](../archive/bookmark-note-export.md). None are Approved yet — each
 still needs a deliberate yes (see `docs/ROADMAP.md`: "a new feature idea gets a
 plan and a deliberate decision, not a reflexive yes") before implementation starts.
 
@@ -22,32 +22,32 @@ Everything previously listed here has either shipped (see the
 
 | Was a backlog item | Now |
 |---|---|
-| Live file-follow (`tail -f`) | [file-follow.md](file-follow.md) |
-| Windows Event Log source | [windows-event-log.md](windows-event-log.md) |
-| ETW tracing | [etw-tracing.md](etw-tracing.md) |
-| Persist tabs across launches | [persist-tabs.md](persist-tabs.md) |
-| Theme editor | [theme-editor.md](theme-editor.md) |
-| Watch action: run a command | [watch-run-command.md](watch-run-command.md) |
-| Print / PDF export | [pdf-export.md](pdf-export.md) |
-| Richer per-tab status | [tab-polish.md](tab-polish.md) |
-| Drag-reorder tabs | [tab-polish.md](tab-polish.md) |
-| Close-tab confirmation while recording | [tab-polish.md](tab-polish.md) |
+| Live file-follow (`tail -f`) | [file-follow.md](../archive/file-follow.md) |
+| Windows Event Log source | [windows-event-log.md](../archive/windows-event-log.md) |
+| ETW tracing | [etw-tracing.md](../archive/etw-tracing.md) |
+| Persist tabs across launches | [persist-tabs.md](../archive/persist-tabs.md) |
+| Theme editor | [theme-editor.md](../archive/theme-editor.md) |
+| Watch action: run a command | [watch-run-command.md](../archive/watch-run-command.md) |
+| Print / PDF export | [pdf-export.md](../archive/pdf-export.md) |
+| Richer per-tab status | [tab-polish.md](../archive/tab-polish.md) |
+| Drag-reorder tabs | [tab-polish.md](../archive/tab-polish.md) |
+| Close-tab confirmation while recording | [tab-polish.md](../archive/tab-polish.md) |
 
 ## Suggested order
 
 Not binding, but this is the order that maximizes value per unit of risk:
 
-1. **[file-follow.md](file-follow.md)** — closes the last real gap in "debug any
+1. **[file-follow.md](../archive/file-follow.md)** — closes the last real gap in "debug any
    app" (apps that log to a file), and it's cross-platform, so it's fully testable
    in CI rather than only by hand on Windows.
-2. **[tab-polish.md](tab-polish.md)** and **[persist-tabs.md](persist-tabs.md)** —
+2. **[tab-polish.md](../archive/tab-polish.md)** and **[persist-tabs.md](../archive/persist-tabs.md)** —
    small, self-contained, and they compound with the tab work already shipped.
-3. **[watch-run-command.md](watch-run-command.md)**,
-   **[pdf-export.md](pdf-export.md)**, **[theme-editor.md](theme-editor.md)** —
+3. **[watch-run-command.md](../archive/watch-run-command.md)**,
+   **[pdf-export.md](../archive/pdf-export.md)**, **[theme-editor.md](../archive/theme-editor.md)** —
    independent conveniences, pick by appetite.
-4. **[windows-event-log.md](windows-event-log.md)** — valuable but adds a
+4. **[windows-event-log.md](../archive/windows-event-log.md)** — valuable but adds a
    Windows-only dependency (pywin32).
-5. **[etw-tracing.md](etw-tracing.md)** — only if the cheaper sources prove
+5. **[etw-tracing.md](../archive/etw-tracing.md)** — only if the cheaper sources prove
    insufficient. Deliberately last.
 
 ## Notes

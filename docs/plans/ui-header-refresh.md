@@ -4,7 +4,7 @@
 - **Tried:** 2026-12-26 designed to the plan's text: `accent` text on `button_pressed` for checked Follow (1.83 Dark, 2.67 Solarized, 3.16 Light) and `accent` = `selection_bg` (3.41 button text in Solarized) fail 4.5:1.
 - **Owner:** Vũ
 - **Created:** 2026-12-15
-- **Related:** [ui-chrome-refresh.md](ui-chrome-refresh.md) (the other half of this review); [single-header-bar.md](single-header-bar.md), [two-bar-header.md](two-bar-header.md), [toolbar-tidy.md](toolbar-tidy.md) (earlier passes this builds on); [crash-symbolication.md](crash-symbolication.md) (the symbol row); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`) whose principles this applies: one filled thing per area, quiet until needed
+- **Related:** [ui-chrome-refresh.md](../archive/ui-chrome-refresh.md) (the other half of this review); [single-header-bar.md](../archive/single-header-bar.md), [two-bar-header.md](../archive/two-bar-header.md), [toolbar-tidy.md](../archive/toolbar-tidy.md) (earlier passes this builds on); [crash-symbolication.md](../archive/crash-symbolication.md) (the symbol row); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`) whose principles this applies: one filled thing per area, quiet until needed
 
 ## Goal
 
@@ -23,7 +23,7 @@ The header shows what you use every minute (device, Start/Stop, app, level, filt
 - **Screenshot:** `populated.png`, `empty.png`
 
 #### H2. The symbol row costs a full header row for a rare task
-- **Screen / location:** `src/zlog/ui/build.py:305-319` (`symbol_row`), added in [crash-symbolication.md](crash-symbolication.md)
+- **Screen / location:** `src/zlog/ui/build.py:305-319` (`symbol_row`), added in [crash-symbolication.md](../archive/crash-symbolication.md)
 - **What & why:** Mapping (field + Load… + Clear), Native symbols (field + Load… + Clear) and Symbolicate are always visible, even with no crash in the log. They take ~30 px of height above the log on every launch and add four more equal-weight buttons, two of them both labelled "Clear" (next to row 1's "Clear app", "Clear device" and the ✕ "Clear the log view" — five different Clears in two rows).
 - **Recommendation:** Move the symbol controls into a **Symbols** popover/menu button in row 1 (quiet, with a dot when a mapping or symbols folder is loaded, and the Symbolicate toggle inside), or into the detail pane's header where crash traces are read. The row goes. Rename the two Clears inside it "Remove mapping" / "Remove symbols".
 - **Screenshot:** `populated.png`
@@ -67,12 +67,12 @@ The header shows what you use every minute (device, Start/Stop, app, level, filt
 
 ### Deferred
 - Merging the device combo and the App combo into one "source" picker — needs its own design pass (devices, This PC, files, Docker, network sources all land there). Candidate Draft plan.
-- A command palette entry point in the header — [command-palette.md](command-palette.md) exists; out of scope here.
+- A command palette entry point in the header — [command-palette.md](../archive/command-palette.md) exists; out of scope here.
 
 ## Scope
 
 - **In:** H1, H2, M1, M2, M3, L1, L2.
-- **Out (non-goals):** theme colours, borders, docks, detail pane, status bar, empty state (all in [ui-chrome-refresh.md](ui-chrome-refresh.md)); new features; keyboard shortcuts other than Ctrl+, for Settings.
+- **Out (non-goals):** theme colours, borders, docks, detail pane, status bar, empty state (all in [ui-chrome-refresh.md](../archive/ui-chrome-refresh.md)); new features; keyboard shortcuts other than Ctrl+, for Settings.
 
 ## Design
 
@@ -99,10 +99,10 @@ The header shows what you use every minute (device, Start/Stop, app, level, filt
 
 - Start/stop streaming, autoscroll-at-bottom, clear, filtering while data flows — with the toggle, in every source type (device, This PC, file follow, Docker, network).
 - Pause/Resume still swaps text at every `pause_btn.setText` site (`main_window.py:3481, 3808, 3819, 4004`).
-- Disabled states: the toggle with no device selected, with adb missing ("This PC" still startable — [usable-without-adb.md](usable-without-adb.md)).
+- Disabled states: the toggle with no device selected, with adb missing ("This PC" still startable — [usable-without-adb.md](../archive/usable-without-adb.md)).
 - Symbolication still applies to crash traces with the row gone; loading, removing and the Symbolicate toggle behave as they did from the row, and the saved `mapping_path` (`core/settings.py:60`) still loads at launch.
 - Custom themes saved before this change load without the new tokens (fallback).
-- Window minimum width: the header must still fit at the size [toolbar-tidy.md](toolbar-tidy.md) settled on.
+- Window minimum width: the header must still fit at the size [toolbar-tidy.md](../archive/toolbar-tidy.md) settled on.
 
 ## Verification
 

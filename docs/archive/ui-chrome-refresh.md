@@ -4,7 +4,7 @@
 - **Tried:** expanding the detail pane synchronously in the `selectionChanged` slot, as the design says (part 2): the table shrinks while the mouse button is still down, so a 1 px move selects rows 396-399 instead of row 396 (reproduced offscreen, 400 rows); expanding on mouse release (`ui/press_gate.py`): fixes the drag selection, but the release still comes before a double-click's second press (review, offscreen); waiting the double-click time on fold headers: folding now works there, but its test stands in for `toggle_fold` because the real fold can crash the process (5 of 6 offscreen runs in the re-review).
 - **Owner:** Vũ
 - **Created:** 2026-12-15
-- **Related:** [ui-header-refresh.md](ui-header-refresh.md) (the other half of this review); [theming-dark-mode.md](theming-dark-mode.md), [saved-filters-width.md](saved-filters-width.md), [remember-splitter.md](remember-splitter.md), [empty-state-and-polish.md](empty-state-and-polish.md), [usable-without-adb.md](usable-without-adb.md), [bundle-adb.md](bundle-adb.md); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`), which also moves to Fusion and 6 px corners
+- **Related:** [ui-header-refresh.md](../plans/ui-header-refresh.md) (the other half of this review); [theming-dark-mode.md](theming-dark-mode.md), [saved-filters-width.md](saved-filters-width.md), [remember-splitter.md](remember-splitter.md), [empty-state-and-polish.md](empty-state-and-polish.md), [usable-without-adb.md](usable-without-adb.md), [bundle-adb.md](bundle-adb.md); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`), which also moves to Fusion and 6 px corners
 
 ## Goal
 
@@ -58,7 +58,7 @@ In every theme the filter box and other fields are visibly fields, the log gets 
 #### L2. Corners and edges don't match the sibling apps
 - **Screen / location:** `src/zlog/ui/theme.py` (`QPushButton` square, scrollbar handles 3 px, checkbox 3 px)
 - **What & why:** Square buttons and fields next to 3 px handles are inconsistent within zLog, and differ from RYOS, which is moving to 6 px for fields, panels and dialog buttons.
-- **Recommendation:** One `radius` value (6 px) for fields, dialog buttons and the detail pane frame; quiet header buttons from [ui-header-refresh.md](ui-header-refresh.md) use 4 px hover boxes; pills/chips unchanged.
+- **Recommendation:** One `radius` value (6 px) for fields, dialog buttons and the detail pane frame; quiet header buttons from [ui-header-refresh.md](../plans/ui-header-refresh.md) use 4 px hover boxes; pills/chips unchanged.
 
 ### What already works well
 - **Theme tokens in `core/theme.py`** with `build_stylesheet` as the single source — the reason every fix here is a token or a rule, not a widget tweak.
@@ -73,7 +73,7 @@ In every theme the filter box and other fields are visibly fields, the log gets 
 ## Scope
 
 - **In:** H1, M1, M2, M3, M4, L1, L2.
-- **Out (non-goals):** the header rows and buttons ([ui-header-refresh.md](ui-header-refresh.md)); the log delegate, model and row colours; the theme editor UI beyond validating the new tokens.
+- **Out (non-goals):** the header rows and buttons ([ui-header-refresh.md](../plans/ui-header-refresh.md)); the log delegate, model and row colours; the theme editor UI beyond validating the new tokens.
 
 ## Design
 

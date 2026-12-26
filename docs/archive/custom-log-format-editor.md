@@ -3,7 +3,7 @@
 - **Status:** Done  <!-- Draft | Approved | In progress | Done | Abandoned -->
 - **Owner:** unassigned
 - **Created:** 2026-08-03
-- **Related:** [custom-log-format-preset.md](custom-log-format-preset.md), [unparsed-level-hides-log.md](unparsed-level-hides-log.md), [regex-extract-columns.md](regex-extract-columns.md), [multi-line-entries.md](multi-line-entries.md), [robust-parsing.md](robust-parsing.md)
+- **Related:** [custom-log-format-preset.md](../plans/custom-log-format-preset.md), [unparsed-level-hides-log.md](unparsed-level-hides-log.md), [regex-extract-columns.md](regex-extract-columns.md), [multi-line-entries.md](../plans/multi-line-entries.md), [robust-parsing.md](robust-parsing.md)
 
 ## Goal
 
@@ -16,7 +16,7 @@ on nothing unbuilt: the four built-in logcat patterns become entries in the same
 list as the user's own, so there's one code path rather than two.
 
 > **Ordering note (2026-08-04).** This was originally written as "phase 2 of
-> two", after [custom-log-format-preset.md](custom-log-format-preset.md) added a
+> two", after [custom-log-format-preset.md](../plans/custom-log-format-preset.md) added a
 > single hard-coded pattern for one project's format. That ordering was wrong and
 > has been reversed. The preset was never a technical prerequisite — it was meant
 > to ship value while this was designed, but it turned out to be the plan that's
@@ -83,7 +83,7 @@ pathological pattern actually bites someone.
   choice (decision 1); **auto-detect on open with the winner named in the status
   bar** (decision 2); **preview-time timing of the user's pattern** (decision 3);
   the built-ins exposed as read-only entries.
-- **Out (non-goals):** multi-line entries ([multi-line-entries.md](multi-line-entries.md)),
+- **Out (non-goals):** multi-line entries ([multi-line-entries.md](../plans/multi-line-entries.md)),
   a runtime watchdog for slow regexes (decision 3 — preview-time only), a
   point-and-click format builder for non-regex users, importing formats from
   log4j/logback/serilog config, JSON-lines logs (a different parse strategy — its
