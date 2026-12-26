@@ -321,7 +321,7 @@ Behaviour map: step 4's entries for browsing and copying gain iPhones (W).
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
 | 5 iPhone section in the guide | — |
-| 6 Try go-ios on a real iPhone | in progress (2026-12-26 21:26) |
+| 6 Try go-ios on a real iPhone | in progress (2026-12-26 21:26), waiting for the maintainer's yes |
 | 7 Fix: logs without a thread ID reopen unparsed | — |
 | 8 Get go-ios on demand | — |
 | 9 iPhone log reader | — |
