@@ -1,6 +1,7 @@
 # Plan: Header refresh — one primary action, rare controls out of the way
 
-- **Status:** In progress
+- **Status:** In progress — stopped (2026-12-26 19:24): plan-mandated defect: the checked Follow look (M2) is 1.83:1 in Dark; design is ready, nothing implemented; waiting for the maintainer's decision; see Tried
+- **Tried:** 2026-12-26 designed to the plan's text: `accent` text on `button_pressed` for checked Follow (1.83 Dark, 2.67 Solarized, 3.16 Light) and `accent` = `selection_bg` (3.41 button text in Solarized) fail 4.5:1.
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-chrome-refresh.md](ui-chrome-refresh.md) (the other half of this review); [single-header-bar.md](single-header-bar.md), [two-bar-header.md](two-bar-header.md), [toolbar-tidy.md](toolbar-tidy.md) (earlier passes this builds on); [crash-symbolication.md](crash-symbolication.md) (the symbol row); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`) whose principles this applies: one filled thing per area, quiet until needed
