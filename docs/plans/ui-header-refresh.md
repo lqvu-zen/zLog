@@ -1,6 +1,6 @@
 # Plan: Header refresh — one primary action, rare controls out of the way
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** Vũ
 - **Created:** 2026-12-15
 - **Related:** [ui-chrome-refresh.md](ui-chrome-refresh.md) (the other half of this review); [single-header-bar.md](single-header-bar.md), [two-bar-header.md](two-bar-header.md), [toolbar-tidy.md](toolbar-tidy.md) (earlier passes this builds on); [crash-symbolication.md](crash-symbolication.md) (the symbol row); the RYOS UI refresh (`lqvu-zen/RYOS` `docs/plans/ui-refresh.md`) whose principles this applies: one filled thing per area, quiet until needed
