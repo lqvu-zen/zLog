@@ -321,7 +321,7 @@ Behaviour map: step 4's entries for browsing and copying gain iPhones (W).
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
 | 5 iPhone section in the guide | — |
-| 6 Try go-ios on a real iPhone | in progress (2026-12-26 21:26), waiting for the maintainer's yes |
+| 6 Try go-ios on a real iPhone | done (2026-12-26), 704b34c: go-ios 1.3.2 needs no tunnel or admin rights for logs, crash reports or files; D1 is `ostrace`; samples in `tests/samples/ios/`; step 12 must first check that `fsync tree` gives folder paths on Windows |
 | 7 Fix: logs without a thread ID reopen unparsed | — |
 | 8 Get go-ios on demand | — |
 | 9 iPhone log reader | — |
