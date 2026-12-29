@@ -17,13 +17,10 @@ device or emulator. The tests need neither.
 ## Plan first
 
 zLog is **plan-first**: before writing code for any feature, fix, or notable change,
-add a short plan under [`docs/plans/`](docs/plans/) and get it agreed before you
-start. Copy [`docs/plans/TEMPLATE.md`](docs/plans/TEMPLATE.md) to
-`docs/plans/<short-slug>.md`, fill it in, and keep its status line current
-(`Draft → Approved → In progress → Done`). Use one plan per purpose — split a large
-effort into several focused files rather than one sprawling document. Commit the
-plan alongside the code that implements it. See
-[`docs/plans/README.md`](docs/plans/README.md) for the full convention.
+write a short plan and get it agreed in a GitHub issue before you start: the goal,
+the approach and the files it touches. Use one plan per purpose, and split a large
+effort into several rather than one sprawling one. The maintainer's own plans live in
+`docs/plans/`, which is local only and not part of the repository.
 
 ## Before you open a PR
 

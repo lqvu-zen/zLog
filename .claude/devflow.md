@@ -23,7 +23,7 @@ The devflow skills and agents read this file for everything specific to this pro
 | Tests | `tests/` |
 | Version | `src/zlog/__init__.py`, `pyproject.toml` |
 | Build | `cxfreeze_setup.py`, `build.bat`, `.github/workflows/release.yml` |
-| Plans | `docs/plans/` |
+| Plans | `docs/plans/`, finished ones in `docs/archive/` (both local only, gitignored: save edits, commit nothing) |
 | Full file map | `CLAUDE.md`, "Where things live" |
 
 ## Architecture rules

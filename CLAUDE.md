@@ -21,6 +21,10 @@ its status line current (Draft → Approved → In progress → Done), and only 
 once it's approved.
 See `docs/plans/README.md`.
 
+`docs/plans/` and `docs/archive/` (finished plans) are local only: git ignores them,
+so never add or commit anything in them. They exist in the main checkout, not in
+worktrees or fresh clones.
+
 **Before starting any new work, check `docs/plans/` for pending plans first.** Scan
 `docs/plans/README.md` (or `grep -n 'Status' docs/plans/*.md`) for anything still in
 **Draft**, **Approved**, or **In progress** and surface it. If an open plan matches

@@ -22,3 +22,5 @@ dist/
 .claude/skills/run-zlog/screenshots/
 /docs/images
 /.claude/worktrees
+/docs/plans/
+/docs/archive/
