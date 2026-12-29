@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-26 21:16 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-29 21:57 (UTC+7).
 
 ## Roles
 
@@ -22,14 +22,15 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 |---|---|---|
 | 1.5.0, not scheduled | header refresh, Android crash reports and file explorer, iPhone support through go-ios; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
-## Where we are (2026-12-26)
+## Where we are (2026-12-29)
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
-- Last finished CI run on `main` (5f3d94a) is green; newer pushes are still running.
+- CI on `280d07e` is red in the shuffled job only: the TCP listener rejects a sender that reconnects right away. The fix is being built (`docs/plans/listener-reconnect.md`, in progress).
 - Landed and pushed: `b327ab6` Adopt devflow.
+- Header refresh committed and pushed (`280d07e`). 1.5.0 step 1 stays open until CI is green; its plan is not archived yet.
+- 1.5.0 step 6 done (`704b34c`): go-ios works with a real iPhone. iPhone support is planned as steps 6 to 12 (`c676a79`); step 13 is the listener's rejected-sender fix.
 - Done: the chrome refresh (`e16c5fb`, `68b7fcf`), now `docs/archive/ui-chrome-refresh.md`. A human still has to check it on Windows: the look, the Saved Filters width, double-click timing, a real Get adb… download, a live This PC capture.
-- 1.5.0 step 1 stopped (`cd7ba0b`): `test_typing_in_query_bar_is_debounced` fails when the touched test files share a process; see its Tried line.
-- In progress: `docs/plans/ui-header-refresh.md`; design questions answered (`e9e456d`), code uncommitted in the working tree. Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
+- Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
 - 187 finished plans moved to `docs/archive/`. Links to their old paths remain in `CLAUDE.md`, `docs/ROADMAP.md`, one project skill and code comments.
 
 ## Vu Le-Quang to do
@@ -50,6 +51,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-29 21:57: **The listener's reconnect fix is approved, and the rejected-sender problem is fixed separately, before 1.5.0** ("go as your recommendations"). Added as step 13; an unterminated last line from a sender stays dropped.
 - 2026-12-26 21:30: **The open iPhone plan questions go by the project manager's picks** ("go as your recommendations"). Ship without crash reports or files if only that one fails the trial; list Xcode-installed apps; no merged view, `--tail`, Wi-Fi or symbolication; setup only from File → Set up iPhone…; fix the saved-log bug for missing thread IDs only; tag is the subsystem, else the process; Windows only; step 5 rewritten as the iPhone guide section.
 - 2026-12-26 21:20: **iPhone support uses go-ios, downloaded on request, as Android uses `adb`.** Replaces the "no separate tool" line stamped 21:26 (that stamp and 21:22 ran ahead of the clock).
 - 2026-12-26 21:16: **The file explorer starts from an app's folders, then `/sdcard` and a path box.** "Device Files…", app route built first; no upload, delete, rename, edit, preview, sync or root. Picked from the step 4 brainstorm.

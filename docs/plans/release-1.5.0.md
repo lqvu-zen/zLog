@@ -39,6 +39,7 @@ _Created 2026-12-26 by the project manager from the maintainer's decisions. Repl
 | 10 iPhones in the device picker | coding session | `/devflow:add-feature` |
 | 11 iPhone crash reports | coding session | `/devflow:add-feature` |
 | 12 iPhone app files | coding session | `/devflow:add-feature` |
+| 13 Fix: a rejected second sender stops the TCP listener | coding session | `/devflow:fix-bug` |
 
 ## Review Focus
 
@@ -71,7 +72,7 @@ _Added 2026-12-26 from the maintainer's decision._
 Release by hand as **Release** in `.claude/devflow.md` says, including its Checklist. The human checks still open from the chrome refresh (listed in `docs/STATUS.md`) are done here if not before.
 
 **Files:** `CHANGELOG.md`, `src/zlog/__init__.py`, `pyproject.toml`, `uv.lock`.
-**Needs** 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, plus green CI.
+**Needs** 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, plus green CI.
 **Gate:** the maintainer says the app is good enough to release.
 **Done when** v1.5.0 is published with `zlog-v1.5.0-win64.zip` and the Checklist is ticked.
 
@@ -308,9 +309,22 @@ Behaviour map: step 4's entries for browsing and copying gain iPhones (W).
 **Escalate:** it runs a command and writes files named by the device.
 **Done when** tests with a faked go-ios cover the app list with a sharing app and an Xcode-installed one, no listed apps, opening folders, copying a file and a whole folder, a cancel, a refused app and a phone unplugged midway; an Android device still uses the `adb` source; a test pins R5: a file name with `..`, a drive letter or a character Windows forbids never writes outside the chosen folder, and no command that writes to the phone is run; a test pins R3: the window stays responsive while listing and copying; the map entries name the tests; the maintainer has copied a file from a real iPhone.
 
+### 13 — Fix: a rejected second sender stops the TCP listener
+
+_Added 2026-12-29 from the maintainer's decision; found while diagnosing the listener's reconnect failure._
+
+`NetworkReader` reports a rejected second connection on the same `error` signal as a failed bind. `CaptureController.attach` sends that signal to `MainWindow.on_error`, which calls `_stop_and_recheck_adb()` and so stops the capture: a second program connecting appears to end the first one's stream. This was found by reading the code, not run, so reproduce it at window level first. [network-log-source.md](../archive/network-log-source.md) says the first connection's traffic keeps flowing; `tests/test_net_reader.py` drives the reader without the window and cannot see this. Build on [listener-reconnect.md](listener-reconnect.md), which changes the same accept code and lands first.
+
+Behaviour map: SO-10 (W), SO-12 (W).
+
+**Files:** `src/zlog/net/reader.py`, `src/zlog/ui/main_window.py`, `tests/test_net_reader.py`, `tests/test_network_source.py`, `docs/BEHAVIOUR.md`, possibly `src/zlog/ui/capture_controller.py`.
+**Needs** 1.
+**Escalate:** it opens a socket.
+**Done when** a window-level test connects a second sender while the first is streaming, fails on the old code, and passes with the capture still running, the first sender's later lines shown and the rejection reported to the user; a failed bind still stops the capture and says why; SO-10 names the test.
+
 ## Order
 
-6 first, beside 1: they share no file. Then 1. Then 7, a bug fix. Then 3, then 4. Then 8, then 9, then 10, then 11, then 12, one at a time: they share the menu, the main window and the behaviour map. Then 5, the guide. Then 2, the release, by hand.
+6 first, beside 1: they share no file. Then 1. Then 7 and 13, bug fixes. Then 3, then 4. Then 8, then 9, then 10, then 11, then 12, one at a time: they share the menu, the main window and the behaviour map. Then 5, the guide. Then 2, the release, by hand.
 
 ## Status
 
@@ -328,3 +342,4 @@ Behaviour map: step 4's entries for browsing and copying gain iPhones (W).
 | 10 iPhones in the device picker | — |
 | 11 iPhone crash reports | — |
 | 12 iPhone app files | — |
+| 13 Fix: a rejected second sender stops the TCP listener | — |
