@@ -6,8 +6,10 @@ of exercising the actual read loop rather than only pure helpers.
 from __future__ import annotations
 
 import socket
+import threading
 
-from PySide6.QtCore import QEventLoop, QTimer
+import pytest
+from PySide6.QtCore import QEventLoop, Qt, QTimer
 
 from zlog.net.reader import NetworkReader, should_flush
 
@@ -121,6 +123,65 @@ def test_reconnect_after_disconnect_is_accepted(qapp):
             assert "second" in _messages(got)[1]
         finally:
             second.close()
+    finally:
+        reader.stop()
+
+
+@pytest.mark.parametrize(
+    ("tail", "accepted"),
+    [
+        (b"", [["first", "second"]]),
+        (
+            b"06-30 12:00:00.000 1 2 I Tag: last\n",
+            [["first", "last", "second"], ["first", "second"]],
+        ),
+        (b"06-30 12:00:00.000 1 2 I Tag: unfinished", [["first", "second"]]),
+    ],
+    ids=["nothing-unread", "unread-line", "unfinished-line"],
+)
+def test_reconnect_is_accepted_when_disconnect_is_still_unread(qapp, tail, accepted):
+    reader, got, errors, ports = _start(qapp)
+    held = threading.Event()
+    release = threading.Event()
+
+    def hold_reader(_entries):
+        held.set()
+        release.wait(10)
+
+    reader.batch_ready.connect(hold_reader, Qt.ConnectionType.DirectConnection)
+    try:
+        assert _wait_for(qapp, lambda: len(ports) >= 1)
+        first = socket.create_connection(("127.0.0.1", ports[0]), timeout=2)
+        first.sendall(b"06-30 12:00:00.000 1 2 I Tag: first\n")
+        assert _wait_for(qapp, held.is_set)
+        first.sendall(tail)
+        first.close()
+        with socket.create_connection(("127.0.0.1", ports[0]), timeout=2) as second:
+            second.sendall(b"06-30 12:00:00.000 1 2 I Tag: second\n")
+            release.set()
+            _wait_for(qapp, lambda: "second" in _messages(got) or errors)
+            assert errors == []
+            assert _messages(got) in accepted
+    finally:
+        release.set()
+        reader.stop()
+
+
+def test_sender_closing_just_after_the_next_one_connects_hands_over(qapp):
+    reader, got, errors, ports = _start(qapp)
+    try:
+        assert _wait_for(qapp, lambda: len(ports) >= 1)
+        first = socket.create_connection(("127.0.0.1", ports[0]), timeout=2)
+        first.sendall(b"06-30 12:00:00.000 1 2 I Tag: first\n")
+        assert _wait_for(qapp, lambda: len(got) >= 1)
+        with socket.create_connection(("127.0.0.1", ports[0]), timeout=2) as second:
+            _wait_for(qapp, lambda: False, 100)
+            first.close()
+            _wait_for(qapp, lambda: errors, 100)
+            assert errors == []
+            second.sendall(b"06-30 12:00:00.000 1 2 I Tag: second\n")
+            assert _wait_for(qapp, lambda: len(got) >= 2)
+            assert _messages(got) == ["first", "second"]
     finally:
         reader.stop()
 

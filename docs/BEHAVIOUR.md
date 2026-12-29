@@ -42,7 +42,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-07** A launched app's stdout and stderr are captured and Stop ends it. | W | `tests/test_launcher.py` |
 | **SO-08** A followed file survives truncation and rotation; partial lines wait. | W | `tests/test_file_follower.py` |
 | **SO-09** A followed folder switches to the newest matching file. | W | `tests/test_dir_follower.py` |
-| **SO-10** A TCP listener streams one connection, loopback unless remote is ticked. | W | `tests/test_net_reader.py`, `tests/test_network_source.py` |
+| **SO-10** A TCP listener streams one connection at a time, loopback unless remote is ticked; a sender that reconnects right after disconnecting is accepted. | W | `tests/test_net_reader.py`, `tests/test_network_source.py` |
 | **SO-11** A running Docker container can be attached. | W | `tests/test_docker_source.py`, `tests/test_containers.py` |
 | **SO-12** One button starts and stops the active tab's capture; it says Stop for every source, a merged view and a dropped device. | W | `tests/test_header.py`, `tests/test_file_follower.py`, `tests/test_dir_follower.py`, `tests/test_main_window_evtlog.py` |
 

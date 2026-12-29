@@ -24,6 +24,7 @@ _log = get_logger()
 
 _BATCH_SIZE = 500
 _FLUSH_INTERVAL = 0.1  # seconds
+_HANDOVER_GRACE = 1.0
 _POLL_INTERVAL = 0.25  # select() timeout; bounds stop() latency
 # Guards a sender that never terminates a line: without this, a broken/hostile
 # client could grow `_partial` without bound. No existing source needs this —
@@ -88,6 +89,8 @@ class NetworkReader(QThread):
         self.listening.emit(self.port)
 
         conn: socket.socket | None = None
+        waiting: tuple[socket.socket, tuple[str, int]] | None = None
+        reject_at = 0.0
         batch: list[LogEntry] = []
         last_flush = time.monotonic()
         try:
@@ -96,25 +99,16 @@ class NetworkReader(QThread):
                     self.batch_ready.emit(batch)
                     batch = []
                     last_flush = time.monotonic()
-                readers = [server] if conn is None else [server, conn]
+                readers = [server] if waiting is None else []
+                if conn is not None:
+                    readers.append(conn)
                 try:
                     ready, _, _ = select.select(readers, [], [], _POLL_INTERVAL)
                 except OSError:
                     break  # a socket was closed under us (stop())
                 if server in ready:
-                    new_conn, addr = server.accept()
-                    if conn is None:
-                        conn = new_conn
-                        conn.setblocking(False)
-                        _log.info("Connection from %s", addr)
-                    else:
-                        # Already serving one sender: reject rather than queue
-                        # or merge (see the plan's "one connection at a time").
-                        new_conn.close()
-                        self.error.emit(
-                            f"Rejected a second connection from {addr[0]}:{addr[1]} — "
-                            "already connected to one sender."
-                        )
+                    waiting = server.accept()
+                    reject_at = time.monotonic() + _HANDOVER_GRACE
                 if conn is not None and conn in ready:
                     try:
                         chunk = conn.recv(65536)
@@ -139,12 +133,27 @@ class NetworkReader(QThread):
                             )
                             for raw in lines
                         )
+                if waiting is not None and conn is None:
+                    conn, addr = waiting
+                    waiting = None
+                    conn.setblocking(False)
+                    _log.info("Connection from %s", addr)
+                elif waiting is not None and time.monotonic() >= reject_at:
+                    rejected, addr = waiting
+                    waiting = None
+                    rejected.close()
+                    self.error.emit(
+                        f"Rejected a second connection from {addr[0]}:{addr[1]} — "
+                        "already connected to one sender."
+                    )
         except Exception as exc:  # a dead thread would otherwise fail silently
             _log.exception("Network listener stopped")
             self.error.emit(f"Stopped listening: {exc}")
         finally:
             if batch:
                 self.batch_ready.emit(batch)
+            if waiting is not None:
+                waiting[0].close()
             if conn is not None:
                 conn.close()
             try:

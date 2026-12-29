@@ -330,7 +330,7 @@ Behaviour map: SO-10 (W), SO-12 (W).
 
 | Step | State |
 | --- | --- |
-| 1 Header refresh | in progress (2026-12-26 21:19), waiting for the maintainer's yes |
+| 1 Header refresh | in progress (2026-12-26 21:19); committed `280d07e` and pushed, waiting for green CI |
 | 2 Release 1.5.0 | — |
 | 3 Android crash reports | — |
 | 4 Android file explorer | — |
