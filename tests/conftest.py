@@ -7,6 +7,7 @@ and hand out a single app for the whole session (Qt allows only one).
 
 from __future__ import annotations
 
+import gc
 import os
 import sys
 
@@ -24,6 +25,47 @@ def qapp():
     yield app
 
 
+@pytest.fixture(autouse=True)
+def isolate_qt(monkeypatch):
+    yield
+    qtwidgets = sys.modules.get("PySide6.QtWidgets")
+    app = qtwidgets.QApplication.instance() if qtwidgets else None
+    if app is not None:
+        _dispose_main_windows(app)
+        _release_modifiers(app)
+        if app.topLevelWidgets():
+            gc.collect()
+
+
+def _dispose_main_windows(app) -> None:
+    from PySide6.QtCore import QEvent, QTimer
+
+    main_window = sys.modules.get("zlog.ui.main_window")
+    if main_window is None:
+        return
+    main_window.MainWindow._open_windows.clear()
+    windows = [w for w in app.topLevelWidgets() if isinstance(w, main_window.MainWindow)]
+    for window in windows:
+        for session in window._sessions:
+            window.capture.detach(session)
+        for timer in window.findChildren(QTimer):
+            timer.stop()
+    if windows:
+        app.processEvents()
+    for window in windows:
+        window.deleteLater()
+        app.sendPostedEvents(window, QEvent.DeferredDelete)
+
+
+def _release_modifiers(app) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QWidget
+
+    if app.keyboardModifiers() != Qt.NoModifier:
+        QTest.keyRelease(QWidget(), Qt.Key_Shift, Qt.NoModifier)
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip `@pytest.mark.windows_only` tests everywhere but a real win32
     host — these assert against actual Win32 behavior (a real process list,
@@ -38,7 +80,8 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip)
 
 
-def pytest_sessionfinish(session, exitstatus):
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_sessionfinish(session):
     """Windows-only workaround for a real observed failure: on a fresh
     windows-latest GitHub Actions runner, a full run of this suite prints
     "765 passed" and then the *process* exits 1 anyway, ~0.6s later — after
@@ -69,7 +112,9 @@ def pytest_sessionfinish(session, exitstatus):
     coverage/atexit tooling relies on running here, so skipping Python's
     normal shutdown is safe.
     """
+    result = yield
     if sys.platform == "win32":
         sys.stdout.flush()
         sys.stderr.flush()
-        os._exit(exitstatus)
+        os._exit(session.exitstatus)
+    return result

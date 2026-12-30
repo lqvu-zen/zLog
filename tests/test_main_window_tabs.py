@@ -55,7 +55,8 @@ def test_streaming_label_wins_over_title(window, tmp_path):
     sess.title = "a.log"
 
     class _FakeReader:
-        pass
+        def stop(self):
+            pass
 
     sess.reader = _FakeReader()
     sess.serial = "emulator-5554"
@@ -170,7 +171,8 @@ def test_streaming_tab_shows_count(window, tmp_path):
     sess.serial = "emulator-5554"
 
     class _FakeReader:
-        pass
+        def stop(self):
+            pass
 
     sess.reader = _FakeReader()
     sess.model.append_entries([LogEntry("", "", "", "I", "T", f"m{i}") for i in range(1500)])
@@ -180,7 +182,8 @@ def test_streaming_tab_shows_count(window, tmp_path):
 
 def test_paused_tab_shows_pause_marker(window):
     class _FakeReader:
-        pass
+        def stop(self):
+            pass
 
     sess = window._active
     sess.serial = "dev"
@@ -200,7 +203,8 @@ def test_disconnected_tab_shows_warning_marker(window):
 
 def test_tooltip_spells_out_state(window):
     class _FakeReader:
-        pass
+        def stop(self):
+            pass
 
     sess = window._active
     sess.serial = "dev"
@@ -315,7 +319,8 @@ def test_streaming_tab_is_not_resurrected_as_a_stream(window, tmp_path, monkeypa
     with its filter, never as a running reader."""
 
     class _FakeReader:
-        pass
+        def stop(self):
+            pass
 
     window.query.setText("level:W")
     sess = window._active
