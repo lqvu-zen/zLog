@@ -25,7 +25,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 
 | Behaviour | Surfaces | Guarded by |
 | --- | --- | --- |
-| **PA-01** threadtime, time, brief and tag logcat lines are split into fields. | W CLI X | `tests/test_parser.py` |
+| **PA-01** threadtime, time, brief and tag logcat lines are split into fields, and so are threadtime lines saved with the thread ID missing. | W CLI X | `tests/test_parser.py`, `tests/test_parser.py::test_line_saved_without_a_thread_id_keeps_its_fields` |
 | **PA-02** An unrecognised line is kept whole, never dropped. | W CLI X | `tests/test_parser.py::test_unparsed_line_keeps_full_text_in_message` |
 | **PA-03** A user-defined log format fills the fields; the built-ins win first. | W | `tests/test_logformat.py`, `tests/test_parser.py::test_builtins_tried_first_survive_a_greedy_user_format` |
 
@@ -84,8 +84,8 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **ST-01** Tabs capture independently; closing a streaming tab asks first. | W | `tests/test_capture_controller.py`, `tests/test_main_window_tabs.py::test_closing_a_streaming_tab_asks_first` |
 | **ST-02** Restored tabs come back with their queries and never restart a live stream. | W | `tests/test_main_window_tabs.py::test_tabs_come_back_with_their_queries`, `tests/test_main_window_tabs.py::test_streaming_tab_is_not_resurrected_as_a_stream` |
 | **ST-03** Settings round-trip; a missing or corrupt file falls back to defaults. | W | `tests/test_settings.py`, `tests/test_main_window_settings.py::test_settings_round_trip`, `tests/test_main_window_presets.py::test_dock_ignores_a_saved_choice_that_is_not_a_bool` |
-| **ST-04** A saved log reopens as it was. | X | `tests/test_session.py` |
-| **ST-05** A session bundle restores bookmarks and labels, including older bundles. | X | `tests/test_bundle.py` |
+| **ST-04** A saved log reopens as it was; a missing pid or thread ID comes back as 0. | X | `tests/test_session.py`, `tests/test_session.py::test_row_without_thread_id_reopens_with_its_fields` |
+| **ST-05** A session bundle restores bookmarks and labels, including older bundles. | X | `tests/test_bundle.py`, `tests/test_bundle.py::test_row_without_thread_id_survives_a_bundle` |
 | **ST-06** CSV, JSON, HTML and PDF export the visible rows, escaped, with notes. | X | `tests/test_export.py`, `tests/test_pdf_export.py` |
 | **ST-07** Redaction masks emails, IPs and tokens in output when on. | X | `tests/test_redact.py`, `tests/test_main_window_settings.py::test_redact_toggle_drives_maybe_redact` |
 | **ST-08** A watch hit runs its command without a shell and posts its webhook, throttled. | W | `tests/test_watch_action.py`, `tests/test_webhook_sender.py` |
@@ -96,6 +96,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 Every bug found after a release gets one line here, in the same change as its fix: "#NN (vX.Y.Z): should have been caught by <check>; added <test / map entry>".
 
 - (v1.4.0): folding a stack trace with a line selected could crash zLog; should have been caught by a check that folding announces its layout change before making it; added VI-10 and `tests/test_log_model.py::test_folding_announces_the_layout_change_before_making_it`.
+- (v1.4.0): a saved log or session with rows that have no thread ID (This PC, Launch App) reopened with the whole line in the message; should have been caught by a save-and-reopen check using a row from each source, not only rows with a thread ID; added `tests/test_session.py::test_row_without_thread_id_reopens_with_its_fields` and updated ST-04, ST-05 and PA-01.
 
 ## Harness escapes
 

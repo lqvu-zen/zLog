@@ -21,7 +21,9 @@ def format_entry(entry: LogEntry) -> str:
     """
     if not entry.level:
         return entry.message
-    return f"{entry.time} {entry.pid} {entry.tid} {entry.level} {entry.tag}: {entry.message}"
+    pid = entry.pid or "0"
+    tid = entry.tid or "0"
+    return f"{entry.time} {pid} {tid} {entry.level} {entry.tag}: {entry.message}"
 
 
 def entries_to_text(entries: list[LogEntry]) -> str:

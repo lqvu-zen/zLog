@@ -18,7 +18,7 @@ from zlog.core.models import LogEntry
 # `-v threadtime`:  06-30 12:34:56.789  1234  5678 I SomeTag : the message
 _THREADTIME = re.compile(
     r"^(?P<time>\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\s+"
-    r"(?P<pid>\d+)\s+(?P<tid>\d+)\s+"
+    r"(?P<pid>\d+)(?:\s+(?P<tid>\d+)\s+|  )"
     r"(?P<level>[VDIWEF])\s+"
     r"(?P<tag>.*?):\s?"
     r"(?P<message>.*)$"

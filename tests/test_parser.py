@@ -1,8 +1,9 @@
 """Tests for the pure parsing layer. No Qt or display required."""
 
-from zlog.core.logformat import LogFormat, compile_formats
+from zlog.core.logformat import LogFormat, compile_formats, detect_format
 from zlog.core.models import LogEntry
 from zlog.core.parser import BUILTIN_LOG_FORMATS, parse_line
+from zlog.core.session import text_to_entries
 
 
 def test_parses_standard_threadtime_line():
@@ -131,3 +132,30 @@ def test_no_format_matches_falls_back_to_raw_message():
     compiled = compile_formats([fmt])
     entry = parse_line("some ordinary line", compiled)
     assert entry.level == "" and entry.message == "some ordinary line"
+
+
+def test_line_saved_without_a_thread_id_keeps_its_fields():
+    assert parse_line("06-30 12:34:56.789 1234  I app.exe: hello") == LogEntry(
+        "06-30 12:34:56.789", "1234", "", "I", "app.exe", "hello"
+    )
+
+
+def test_only_a_two_space_gap_stands_for_a_missing_thread_id():
+    for line in (
+        "06-30 12:34:56.789 1234 I app.exe: hello",
+        "06-30 12:34:56.789 1234   I app.exe: hello",
+    ):
+        assert parse_line(line) == LogEntry("", "", "", "", "", line)
+
+
+def test_mixed_saved_file_keeps_fields_under_the_detected_format():
+    lines = [
+        "06-30 12:34:56.789 1234 5678 I Tag: one",
+        "06-30 12:34:56.790 1234  I app.exe: two",
+    ]
+    winner = detect_format(lines, compile_formats(list(BUILTIN_LOG_FORMATS)))
+    entries = text_to_entries("\n".join(lines), compile_formats([winner]))
+    assert [(e.tid, e.tag, e.message) for e in entries] == [
+        ("5678", "Tag", "one"),
+        ("", "app.exe", "two"),
+    ]

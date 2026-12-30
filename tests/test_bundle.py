@@ -3,6 +3,8 @@
 import pytest
 
 from zlog.core.bundle import make_bundle, parse_bundle
+from zlog.core.models import LogEntry
+from zlog.core.session import entries_to_text, text_to_entries
 
 
 def test_bundle_roundtrips_with_labels():
@@ -36,3 +38,11 @@ def test_parse_bundle_tolerates_junk():
 def test_parse_bundle_bad_json_raises():
     with pytest.raises(ValueError):
         parse_bundle("not json {")
+
+
+def test_row_without_thread_id_survives_a_bundle():
+    row = LogEntry("06-30 12:34:56.789", "1234", "", "I", "app.exe", "hello")
+    bundle = parse_bundle(make_bundle(entries_to_text([row]), "", {}, {}))
+    assert text_to_entries(bundle["log"]) == [
+        LogEntry("06-30 12:34:56.789", "1234", "0", "I", "app.exe", "hello")
+    ]

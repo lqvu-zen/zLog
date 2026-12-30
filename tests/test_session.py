@@ -30,3 +30,19 @@ def test_empty():
 def test_line_shape():
     entry = LogEntry("06-30 12:34:56.789", "1234", "5678", "I", "Tag", "msg")
     assert entries_to_text([entry]).rstrip("\n") == "06-30 12:34:56.789 1234 5678 I Tag: msg"
+
+
+def test_row_without_thread_id_reopens_with_its_fields():
+    row = LogEntry("06-30 12:34:56.789", "1234", "", "I", "app.exe", "hello")
+    text = entries_to_text([row])
+    assert text == "06-30 12:34:56.789 1234 0 I app.exe: hello\n"
+    assert text_to_entries(text) == [
+        LogEntry("06-30 12:34:56.789", "1234", "0", "I", "app.exe", "hello")
+    ]
+
+
+def test_row_without_pid_or_thread_id_reopens_with_its_fields():
+    row = LogEntry("06-30 12:34:56.789", "", "", "W", "Provider", "hello")
+    assert text_to_entries(entries_to_text([row])) == [
+        LogEntry("06-30 12:34:56.789", "0", "0", "W", "Provider", "hello")
+    ]
