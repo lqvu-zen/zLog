@@ -3723,7 +3723,13 @@ class MainWindow(QMainWindow):
             self.model.clear()
         reader = NetworkReader(host, port)
         reader.listening.connect(lambda p, s=sess: self._on_network_listening(s, p))
-        self.capture.attach(sess, reader, stream_label=f"tcp:{host}")
+        reader.rejected.connect(self.statusBar().showMessage)
+        self.capture.attach(
+            sess,
+            reader,
+            stream_label=f"tcp:{host}",
+            on_error=lambda msg, s=sess: self._on_listener_failed(s, msg),
+        )
         self._set_tab_label(sess)
         self._set_streaming_controls()
         _log.info("Listening on %s:%s (requested port %s)", host, port, port or "any")
@@ -3736,6 +3742,17 @@ class MainWindow(QMainWindow):
         self._set_tab_label(sess)
         if sess is self._active:
             self.statusBar().showMessage(f"Listening on port {port} — waiting for a connection…")
+
+    def _on_listener_failed(self, sess, msg: str) -> None:
+        if sess not in self._sessions or sess.reader is None:
+            return
+        self.capture.detach_primary(sess)
+        if sess is self._active:
+            self._show_stopped(sess)
+            self._recheck_adb()
+        else:
+            self._set_tab_label(sess)
+        self.statusBar().showMessage(msg)
 
     def launch_app(self) -> None:
         """Start a program and capture it from its first line: its console output
@@ -3869,6 +3886,9 @@ class MainWindow(QMainWindow):
         sess.want_stream = False
         sess.reconnect_timer.stop()
         self.capture.detach(sess)  # primary reader + any extras, in one place
+        self._show_stopped(sess)
+
+    def _show_stopped(self, sess) -> None:
         self.refresh_btn.setEnabled(True)
         self.device_box.setEnabled(bool(self.devctl.devices))
         self.pause_btn.setEnabled(False)
@@ -3887,6 +3907,9 @@ class MainWindow(QMainWindow):
 
     def _stop_and_recheck_adb(self) -> None:
         self.stop()
+        self._recheck_adb()
+
+    def _recheck_adb(self) -> None:
         if not self._adb_missing:
             return
         self.refresh_devices(user_initiated=False)
@@ -4105,8 +4128,8 @@ class MainWindow(QMainWindow):
             self._start_reader(sess.reconnect_serial, since_time=sess.last_time or None, sess=sess)
 
     def on_error(self, msg: str) -> None:
-        self.statusBar().showMessage(msg)
         self._stop_and_recheck_adb()
+        self.statusBar().showMessage(msg)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)

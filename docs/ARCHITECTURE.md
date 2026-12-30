@@ -107,7 +107,9 @@ and `FileFollower` (`ui/file_follower.py`, tail -f) — honors the same contract
 - **It communicates with the UI only through signals** — `batch_ready(list[LogEntry])`,
   `error(str)`, and (where relevant) `stream_ended()`. Qt queues these across the
   thread boundary and delivers them to slots on the main thread. **No reader ever
-  touches a widget from `run()`.**
+  touches a widget from `run()`.** `error` means the capture is over and the window
+  stops it; a reader that carries on reports through its own signal, as
+  `NetworkReader.rejected` does.
 - **It batches.** Emitting one signal per line would flood the event loop under a
   busy source. Each reader accumulates a batch and emits once, repeats — the main
   lever for the "stay responsive" goal, tuned per-source since an adb dump and a

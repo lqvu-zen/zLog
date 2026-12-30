@@ -42,6 +42,7 @@ def should_flush(batch_len: int, elapsed: float) -> bool:
 class NetworkReader(QThread):
     batch_ready = Signal(list)  # list[LogEntry]
     error = Signal(str)
+    rejected = Signal(str)
     stream_ended = Signal()
     listening = Signal(int)  # the actual bound port (resolves port=0 -> ephemeral)
 
@@ -142,7 +143,7 @@ class NetworkReader(QThread):
                     rejected, addr = waiting
                     waiting = None
                     rejected.close()
-                    self.error.emit(
+                    self.rejected.emit(
                         f"Rejected a second connection from {addr[0]}:{addr[1]} — "
                         "already connected to one sender."
                     )

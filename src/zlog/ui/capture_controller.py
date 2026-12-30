@@ -75,20 +75,23 @@ class CaptureController(QObject):
             self._extra_sessions.append(sess)
         return reader
 
+    def detach_primary(self, sess) -> None:
+        if sess.reader:
+            sess.reader.stop()
+            sess.reader = None
+        sess.stream_label = ""
+        sess.paused = False
+        sess.pause_buffer = []
+
     def detach(self, sess) -> None:
         """Stop the session's primary reader *and* every extra, and clear the
         session's streaming state. Missing an extra here would leak a thread (or a
         launched child process), so both are torn down in one place."""
-        if sess.reader:
-            sess.reader.stop()
-            sess.reader = None
+        self.detach_primary(sess)
         for reader in self.extra_readers:
             reader.stop()
         self.extra_readers = []
         self._extra_sessions = []
-        sess.stream_label = ""
-        sess.paused = False
-        sess.pause_buffer = []
 
     @property
     def streaming(self) -> bool:

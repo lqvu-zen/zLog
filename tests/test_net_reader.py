@@ -43,6 +43,7 @@ def _start(qapp):
     ports: list = []
     reader.batch_ready.connect(got.extend)
     reader.error.connect(errors.append)
+    reader.rejected.connect(errors.append)
     reader.listening.connect(ports.append)
     reader.start()
     return reader, got, errors, ports
@@ -86,6 +87,8 @@ def test_partial_line_across_two_sends_is_one_entry(qapp):
 
 def test_second_connection_is_rejected_not_queued(qapp):
     reader, got, errors, ports = _start(qapp)
+    fatal: list = []
+    reader.error.connect(fatal.append)
     try:
         assert _wait_for(qapp, lambda: len(ports) >= 1)
         port = ports[0]
@@ -99,6 +102,7 @@ def test_second_connection_is_rejected_not_queued(qapp):
             first.sendall(b"06-30 12:00:00.000 1 2 I Tag: still alive\n")
             assert _wait_for(qapp, lambda: len(got) >= 1)
             assert "still alive" in _messages(got)[0]
+            assert fatal == []
         finally:
             first.close()
             second.close()
