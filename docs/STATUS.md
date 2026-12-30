@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-30 23:45 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 00:08 (UTC+7).
 
 ## Roles
 
@@ -22,12 +22,12 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 |---|---|---|
 | 1.5.0, not scheduled | header refresh, Android crash reports and file explorer, iPhone support through go-ios; no release until the maintainer says the app is good enough | `docs/plans/release-1.5.0.md` |
 
-## Where we are (2026-12-30)
+## Where we are (2026-12-31)
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
 - Landed and pushed: `787f4d5` a TCP sender that reconnects right away is accepted; `5567f11` Qt state is cleaned up between tests, against the CI hangs and segfaults. `docs/plans/listener-reconnect.md` and `ci-test-isolation.md` still read in progress.
-- CI on `5567f11` (run 52789910935) was still queued at 23:45, about 28 minutes after it was created. The runs on `280d07e` and `6ffd892` failed; the one on `787f4d5` was cancelled.
-- Every 1.5.0 step that can be built waits on step 1, which waits on green CI.
+- CI is green on `5567f11` (run 52789910935, second attempt; the first sat queued and was cancelled).
+- Every 1.5.0 step that can be built waits on step 1, which can now be closed.
 - Landed and pushed: `b327ab6` Adopt devflow.
 - Header refresh committed and pushed (`280d07e`). 1.5.0 step 1 stays open until CI is green; its plan is not archived yet.
 - 1.5.0 step 6 done (`704b34c`): go-ios works with a real iPhone. iPhone support is planned as steps 6 to 12 (`c676a79`); step 13 is the listener's rejected-sender fix.
