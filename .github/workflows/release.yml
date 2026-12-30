@@ -15,10 +15,10 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Set up Python
         run: uv python install # reads .python-version
@@ -45,7 +45,7 @@ jobs:
           Compress-Archive -Path "$($dir.FullName)\*" -DestinationPath "zlog-$env:GITHUB_REF_NAME-win64.zip"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: zlog-*-win64.zip
           generate_release_notes: true
