@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 00:08 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 00:16 (UTC+7).
 
 ## Roles
 
@@ -25,11 +25,11 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 ## Where we are (2026-12-31)
 
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
-- Landed and pushed: `787f4d5` a TCP sender that reconnects right away is accepted; `5567f11` Qt state is cleaned up between tests, against the CI hangs and segfaults. `docs/plans/listener-reconnect.md` and `ci-test-isolation.md` still read in progress.
-- CI is green on `5567f11` (run 52789910935, second attempt; the first sat queued and was cancelled).
+- Landed and pushed: `787f4d5` a TCP sender that reconnects right away is accepted; `5567f11` Qt state is cleaned up between tests, against the CI hangs and segfaults. Both plans are done and archived: `docs/archive/listener-reconnect.md`, `ci-test-isolation.md`.
+- CI is green on `5567f11` (run 52789910935, second attempt; the first sat queued and was cancelled). Test jobs now take under 3 minutes each, down from up to 4.5 hours.
 - Every 1.5.0 step that can be built waits on step 1, which can now be closed.
 - Landed and pushed: `b327ab6` Adopt devflow.
-- Header refresh committed and pushed (`280d07e`). 1.5.0 step 1 stays open until CI is green; its plan is not archived yet.
+- Header refresh committed and pushed (`280d07e`). 1.5.0 step 1 can be closed now that CI is green; its plan is not archived yet.
 - 1.5.0 step 6 done (`704b34c`): go-ios works with a real iPhone. iPhone support is planned as steps 6 to 12 (`c676a79`); step 13 is the listener's rejected-sender fix.
 - Done: the chrome refresh (`e16c5fb`, `68b7fcf`), now `docs/archive/ui-chrome-refresh.md`. A human still has to check it on Windows: the look, the Saved Filters width, double-click timing, a real Get adb… download, a live This PC capture.
 - Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
