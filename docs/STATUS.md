@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 00:16 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 08:50 (UTC+7).
 
 ## Roles
 
@@ -27,9 +27,11 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 - Latest release: v1.4.0 (2026-08-19). `main` carries unreleased features since: Docker, TCP and folder sources, Search All Tabs, bookmark notes in exports, webhook on watch hit, JSON auto-fields, and a webhook crash fix.
 - Landed and pushed: `787f4d5` a TCP sender that reconnects right away is accepted; `5567f11` Qt state is cleaned up between tests, against the CI hangs and segfaults. Both plans are done and archived: `docs/archive/listener-reconnect.md`, `ci-test-isolation.md`.
 - CI is green on `5567f11` (run 52789910935, second attempt; the first sat queued and was cancelled). Test jobs now take under 3 minutes each, down from up to 4.5 hours.
-- Every 1.5.0 step that can be built waits on step 1, which can now be closed.
+- 1.5.0 steps 1, 7 and 13 are done: header refresh (`280d07e`), saved rows with no thread ID (`d4395d9`), rejected second sender (`a3ea956`). CI is green on `a3ea956`.
+- Plans and the plan archive are no longer tracked by git (`bfce600`); workflow actions moved to Node 24 (`03058ca`).
+- Step 3 (Android crash reports): design approved, being built. Step 14 (native frames with only a BuildId) added, next after step 3.
+- Step 13 left the other sources' error faults for a separate step, not yet planned.
 - Landed and pushed: `b327ab6` Adopt devflow.
-- Header refresh committed and pushed (`280d07e`). 1.5.0 step 1 can be closed now that CI is green; its plan is not archived yet.
 - 1.5.0 step 6 done (`704b34c`): go-ios works with a real iPhone. iPhone support is planned as steps 6 to 12 (`c676a79`); step 13 is the listener's rejected-sender fix.
 - Done: the chrome refresh (`e16c5fb`, `68b7fcf`), now `docs/archive/ui-chrome-refresh.md`. A human still has to check it on Windows: the look, the Saved Filters width, double-click timing, a real Get adb… download, a live This PC capture.
 - Deferred: `custom-log-format-preset.md`, `multi-line-entries.md`.
@@ -53,6 +55,8 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-31 08:50: **The BuildId parser fault is fixed as its own step, before 1.5.0.** Added as step 14, after step 3 and before step 4.
+- 2026-12-31 08:47: **The Android crash reports design is approved as recommended.** Dropbox app crashes, native crashes, ANRs and tombstones plus the crash log, system apps included; a separate 760×520 window; no log tab; the screenshot driver may be edited.
 - 2026-12-29 21:57: **The listener's reconnect fix is approved, and the rejected-sender problem is fixed separately, before 1.5.0** ("go as your recommendations"). Added as step 13; an unterminated last line from a sender stays dropped.
 - 2026-12-26 21:30: **The open iPhone plan questions go by the project manager's picks** ("go as your recommendations"). Ship without crash reports or files if only that one fails the trial; list Xcode-installed apps; no merged view, `--tail`, Wi-Fi or symbolication; setup only from File → Set up iPhone…; fix the saved-log bug for missing thread IDs only; tag is the subsystem, else the process; Windows only; step 5 rewritten as the iPhone guide section.
 - 2026-12-26 21:20: **iPhone support uses go-ios, downloaded on request, as Android uses `adb`.** Replaces the "no separate tool" line stamped 21:26 (that stamp and 21:22 ran ahead of the clock).
