@@ -49,6 +49,7 @@ class SettingsDialog(QDialog):
         adb_effective=None,  # (path, source) from core.adbpath.resolve_adb, for display only
         on_download_adb=None,
         managed_adb_path=None,  # path of a copy zLog already downloaded, if any (see bundle-adb.md)
+        show_ios_tool=False,
         parent=None,
     ):
         super().__init__(parent)
@@ -166,6 +167,9 @@ class SettingsDialog(QDialog):
         addr2line_path_row = QHBoxLayout()
         addr2line_path_row.addWidget(self.addr2line_path_edit)
         addr2line_path_row.addWidget(addr2line_browse)
+        self.ios_tool_dir_edit = QLineEdit(values.get("ios_tool_dir", ""), self)
+        self.ios_tool_dir_edit.setPlaceholderText("the copy zLog downloaded")
+        self.ios_tool_dir_edit.setHidden(not show_ios_tool)
 
         capture = QFormLayout()
         capture.addRow(buf_box)
@@ -184,6 +188,13 @@ class SettingsDialog(QDialog):
             effective_label.setWordWrap(True)
             effective_label.setToolTip(path)
             capture.addRow("Currently using", effective_label)
+        if show_ios_tool:
+            ios_browse = QPushButton("Browse…")
+            ios_browse.clicked.connect(self._browse_ios_tool_dir)
+            ios_tool_row = QHBoxLayout()
+            ios_tool_row.addWidget(self.ios_tool_dir_edit)
+            ios_tool_row.addWidget(ios_browse)
+            capture.addRow("iPhone tool folder", ios_tool_row)
         tabs.addTab(self._wrap(capture), "Capture")
 
         # --- Behavior -----------------------------------------------------
@@ -240,6 +251,13 @@ class SettingsDialog(QDialog):
         if path:
             self.addr2line_path_edit.setText(path)
 
+    def _browse_ios_tool_dir(self) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self, "Locate the go-ios folder", self.ios_tool_dir_edit.text()
+        )
+        if folder:
+            self.ios_tool_dir_edit.setText(folder)
+
     def get_values(self) -> dict:
         return {
             "theme": self.theme_box.currentData(),
@@ -260,6 +278,7 @@ class SettingsDialog(QDialog):
             "clear_on_start": self.clear_start_chk.isChecked(),
             "adb_path": self.adb_path_edit.text().strip(),
             "addr2line_path": self.addr2line_path_edit.text().strip(),
+            "ios_tool_dir": self.ios_tool_dir_edit.text().strip(),
             "follow": self.follow_chk.isChecked(),
             "reopen_last": self.reopen_chk.isChecked(),
             "autosave": self.autosave_chk.isChecked(),

@@ -23,6 +23,8 @@ Scenarios:
     header-streaming  the header streaming, paused and with Follow off
     symbols-popup   the Symbols popup, empty and loaded, and the button's dot
     device-files    the Device Files window in every state
+    ios-setup-*     the Set up iPhone dialog: missing, ready, checking, downloading,
+                    cancelling, cancelled, error, installed, bad-folder
 
 Screenshots are written to ``../screenshots/`` next to this script.
 
@@ -40,6 +42,7 @@ import sys
 import tempfile
 import threading
 import time
+from functools import partial
 from pathlib import Path
 
 # Fall back to the offscreen platform when there's no display (e.g. CI, agents).
@@ -1294,6 +1297,86 @@ def scenario_device_files(window: MainWindow) -> None:
         shot(dialog, "cancelled")
 
 
+class _StandInDownload:
+    def __init__(self, hold=False, size=8_824_605, read=3_250_000):
+        self.headers = {"Content-Length": str(size)}
+        self.gate = threading.Event()
+        if not hold:
+            self.gate.set()
+        self._parts = [bytes(read), b""]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def read(self, _size):
+        if len(self._parts) == 1:
+            self.gate.wait()
+        return self._parts.pop(0)
+
+
+def _ios_setup(window: MainWindow, name: str) -> None:
+    import hashlib
+    import io
+    import zipfile
+
+    from zlog.ui import adb_fetcher, ios_setup_dialog
+
+    checking = threading.Event()
+    if name != "checking":
+        checking.set()
+    service_ready = name in ("ready", "installed")
+    ios_setup_dialog.device_service_ready = lambda: checking.wait() and service_ready
+    download = _StandInDownload(hold=name in ("downloading", "cancelling", "cancelled"))
+    if name == "installed":
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("ios.exe", b"program")
+        download._parts = [buffer.getvalue(), b""]
+        ios_setup_dialog.GO_IOS_SHA256 = hashlib.sha256(buffer.getvalue()).hexdigest()
+    adb_fetcher.urlopen = lambda *_args, **_kwargs: download
+
+    with tempfile.TemporaryDirectory(prefix="zlog-driver-") as folder:
+        if name == "ready":
+            tool = Path(folder, "go-ios")
+            tool.mkdir()
+            (tool / "ios.exe").write_bytes(b"program")
+        setting = ""
+        if name == "bad-folder":
+            setting = r"C:\Users\Nguyễn Văn A\Documents\công cụ" + r"\iphone-tools-folder" * 9
+        dialog = ios_setup_dialog.IosSetupDialog(lambda: setting, folder, window)
+        dialog.show()
+
+        def settled():
+            return dialog._check is None and not dialog.is_downloading
+
+        if name != "checking":
+            _spin_until(settled)
+        if name in ("downloading", "cancelling", "cancelled", "error", "installed"):
+            dialog.download()
+            _spin_until(lambda: dialog._bytes[0] > 0)
+            if name == "cancelling":
+                dialog._fetcher.finished.disconnect(dialog._on_fetch_finished)
+            if name in ("cancelling", "cancelled"):
+                dialog.cancel_download()
+            if name == "cancelled":
+                download.gate.set()
+            if download.gate.is_set():
+                _spin_until(settled)
+        themes = ("Light", "Dark") if name in ("missing", "ready") else ("Light",)
+        for theme in themes:
+            window.apply_theme(theme)
+            _shot(dialog, f"ios-setup-{name}-{theme.lower()}")
+        if name == "cancelling":
+            dialog._fetcher.finished.connect(dialog._on_fetch_finished)
+        dialog.close()
+        checking.set()
+        download.gate.set()
+        _spin_until(lambda: not ios_setup_dialog._live_jobs)
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
     "header-idle": scenario_header_idle,
@@ -1309,6 +1392,20 @@ SCENARIOS = {
     "crash-reports-long": scenario_crash_reports_long,
     "crash-reports-saved": scenario_crash_reports_saved,
     "device-files": scenario_device_files,
+    **{
+        f"ios-setup-{name}": partial(_ios_setup, name=name)
+        for name in (
+            "missing",
+            "ready",
+            "checking",
+            "downloading",
+            "cancelling",
+            "cancelled",
+            "error",
+            "installed",
+            "bad-folder",
+        )
+    },
     "first-run": scenario_first_run,
     "no-adb": scenario_no_adb,
     "dark-fields": scenario_dark_fields,

@@ -92,6 +92,7 @@ from zlog.core.highlight_rules import normalize_rules
 from zlog.core.histogram import bucketize
 from zlog.core.history import normalize_history, push_history
 from zlog.core.incidents import format_incident_summary
+from zlog.core.iostool import ios_supported
 from zlog.core.jank import jank_summary
 from zlog.core.logformat import (
     DETECT_SAMPLE_LINES,
@@ -146,6 +147,7 @@ from zlog.ui.empty_state import empty_message
 from zlog.ui.file_explorer import FileExplorer, stop_file_jobs
 from zlog.ui.file_loader import FileLoader
 from zlog.ui.highlight_rules_dialog import HighlightRulesDialog
+from zlog.ui.ios_setup_dialog import IosSetupDialog, stop_ios_jobs
 from zlog.ui.log_format_dialog import LogFormatDialog
 from zlog.ui.log_model import FOLD_ROLE
 from zlog.ui.log_session import LogSession
@@ -233,6 +235,8 @@ class MainWindow(QMainWindow):
         self._native_pending: set[tuple[str | None, tuple[str, str]]] = set()
         self._native_resolvers: list[NativeSymbolResolver] = []  # keep refs so they aren't GC'd
         self._device_abi_cache: tuple[str, str | None] | None = None  # (serial, abi), memoized
+        self._ios_tool_dir = ""
+        self._ios_setup_dialog: IosSetupDialog | None = None
         self._crash_dialog: CrashReportsDialog | None = None
         self._file_explorer: FileExplorer | None = None
         self._report_symbols = ReportSymbols(self._symbolicator)
@@ -1855,6 +1859,21 @@ class MainWindow(QMainWindow):
         self._set_adb_missing(True)
         self._maybe_offer_adb_setup()
 
+    def _show_ios_setup(self) -> None:
+        if self._ios_setup_dialog is not None:
+            self._ios_setup_dialog.raise_()
+            self._ios_setup_dialog.activateWindow()
+            return
+        dialog = IosSetupDialog(lambda: self._ios_tool_dir, self._adb_data_dir(), self)
+        dialog.finished.connect(lambda _result, d=dialog: self._forget_ios_setup(d))
+        self._ios_setup_dialog = dialog
+        dialog.show()
+
+    def _forget_ios_setup(self, dialog: IosSetupDialog) -> None:
+        if self._ios_setup_dialog is dialog:
+            self._ios_setup_dialog = None
+        dialog.deleteLater()
+
     def _diff_against_file(self) -> None:
         """Compare the current log with another saved log (unified, colored diff)."""
         path, _ = QFileDialog.getOpenFileName(
@@ -2269,6 +2288,7 @@ class MainWindow(QMainWindow):
             "line_numbers": self.log_delegate.line_numbers,
             "adb_path": self._adb_path_setting,
             "addr2line_path": self._addr2line_path,
+            "ios_tool_dir": self._ios_tool_dir,
         }
 
     def _open_settings(self) -> None:
@@ -2296,6 +2316,7 @@ class MainWindow(QMainWindow):
             adb_effective=self._resolve_adb(),
             on_download_adb=self._download_adb_from_settings,
             managed_adb_path=self._managed_adb(),
+            show_ios_tool=ios_supported(sys.platform),
             parent=self,
         )
         if dlg.exec():
@@ -2337,6 +2358,7 @@ class MainWindow(QMainWindow):
         adb_path_changed = v["adb_path"] != self._adb_path_setting
         self._adb_path_setting = v["adb_path"]
         self._addr2line_path = v["addr2line_path"]
+        self._ios_tool_dir = v["ios_tool_dir"]
         self._save_settings()
         if adb_path_changed and self.refresh_btn.isEnabled():
             self.refresh_devices(user_initiated=False)
@@ -3402,6 +3424,9 @@ class MainWindow(QMainWindow):
         def set_adb_path(v):
             self._adb_path_setting = str(v) if v else ""
 
+        def set_ios_tool_dir(v):
+            self._ios_tool_dir = str(v) if v else ""
+
         def get_last_launch():
             if not self._last_launch:
                 return {"exe": "", "args": "", "cwd": ""}
@@ -3546,6 +3571,7 @@ class MainWindow(QMainWindow):
             ("wrap", lambda: self.log_delegate.wrap, set_wrap),
             ("line_numbers", lambda: self.log_delegate.line_numbers, set_line_numbers),
             ("adb_path", lambda: self._adb_path_setting, set_adb_path),
+            ("ios_tool_dir", lambda: self._ios_tool_dir, set_ios_tool_dir),
             (
                 "adb_setup_asked",
                 lambda: self._adb_setup_asked,
@@ -4253,5 +4279,8 @@ class MainWindow(QMainWindow):
             self._crash_dialog.close()
         if self._file_explorer is not None:
             self._file_explorer.close()
+        if self._ios_setup_dialog is not None:
+            self._ios_setup_dialog.close()
         stop_jobs()
         stop_file_jobs()
+        stop_ios_jobs()

@@ -126,3 +126,126 @@ def test_cancel_before_download_completes_emits_nothing(qapp, tmp_path, monkeypa
 
     assert result == {}  # neither done nor error — cancellation is silent
     assert not (tmp_path / "platform-tools").exists()
+
+
+def _go_ios_fetcher(monkeypatch, folder, data, digest=None):
+    import zlog.ui.adb_fetcher as mod
+
+    monkeypatch.setattr(mod, "urlopen", lambda *a, **k: _FakeResponse(data))
+    return mod.ToolFetcher(
+        "http://fake/go-ios.zip",
+        digest or hashlib.sha256(data).hexdigest(),
+        str(folder),
+        "go-ios",
+        str(folder / "ios.exe"),
+    )
+
+
+def test_go_ios_is_unpacked_into_its_folder(qapp, tmp_path, monkeypatch):
+    folder = tmp_path / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("ios.exe", b"program"))
+
+    assert _run_and_wait(fetcher, qapp) == {"done": str(folder / "ios.exe")}
+    assert (folder / "ios.exe").read_bytes() == b"program"
+    assert list(tmp_path.iterdir()) == [folder]
+
+
+def test_go_ios_with_a_wrong_hash_installs_nothing(qapp, tmp_path, monkeypatch):
+    folder = tmp_path / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("ios.exe", b"program"), "0" * 64)
+
+    result = _run_and_wait(fetcher, qapp)
+
+    assert "done" not in result
+    assert "failed verification" in result["error"]
+    assert not folder.exists()
+
+
+def test_a_go_ios_entry_outside_its_folder_is_refused(qapp, tmp_path, monkeypatch):
+    folder = tmp_path / "data" / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("../../evil.exe", b"malicious"))
+
+    result = _run_and_wait(fetcher, qapp)
+
+    assert "done" not in result
+    assert "Unsafe path in archive" in result["error"]
+    assert list(tmp_path.rglob("*.exe")) == []
+
+
+def test_cancelling_the_go_ios_download_installs_nothing(qapp, tmp_path, monkeypatch):
+    import zlog.ui.adb_fetcher as mod
+
+    folder = tmp_path / "go-ios"
+    data = _make_zip("ios.exe", b"program")
+    fetcher = _go_ios_fetcher(monkeypatch, folder, data)
+
+    class _CancelledResponse(_FakeResponse):
+        def read(self, _n=-1):
+            fetcher.cancel()
+            return super().read(_n)
+
+    monkeypatch.setattr(mod, "urlopen", lambda *a, **k: _CancelledResponse(data))
+    result = {}
+    fetcher.done.connect(lambda p: result.setdefault("done", p))
+    fetcher.error.connect(lambda m: result.setdefault("error", m))
+    fetcher.start()
+    assert fetcher.wait(5000)
+    qapp.processEvents()
+
+    assert fetcher.cancelled is True
+    assert result == {}
+    assert not folder.exists()
+
+
+def test_cancelling_while_go_ios_unpacks_installs_nothing(qapp, tmp_path, monkeypatch):
+    import zlog.ui.adb_fetcher as mod
+
+    folder = tmp_path / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("ios.exe", b"program"))
+    unpack = mod._safe_extract
+
+    def unpack_then_cancel(archive, dest_dir):
+        unpack(archive, dest_dir)
+        fetcher.cancel()
+
+    monkeypatch.setattr(mod, "_safe_extract", unpack_then_cancel)
+    result = {}
+    fetcher.done.connect(lambda p: result.setdefault("done", p))
+    fetcher.error.connect(lambda m: result.setdefault("error", m))
+    fetcher.start()
+    assert fetcher.wait(5000)
+    qapp.processEvents()
+
+    assert result == {}
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_an_archive_without_the_program_reports_an_error(qapp, tmp_path, monkeypatch):
+    folder = tmp_path / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("readme.txt", b"hello"))
+
+    result = _run_and_wait(fetcher, qapp)
+
+    assert "done" not in result
+    assert result["error"] == "Could not install go-ios: ios.exe is not in the archive"
+
+
+def test_an_unpack_that_fails_midway_leaves_no_program(qapp, tmp_path, monkeypatch):
+    import zlog.ui.adb_fetcher as mod
+
+    folder = tmp_path / "go-ios"
+    fetcher = _go_ios_fetcher(monkeypatch, folder, _make_zip("ios.exe", b"program"))
+
+    seen_while_unpacking = []
+
+    def half_unpack(_archive, dest_dir):
+        (dest_dir / "ios.exe").write_bytes(b"prog")
+        seen_while_unpacking.append((folder / "ios.exe").exists())
+        raise OSError("disk full")
+
+    monkeypatch.setattr(mod, "_safe_extract", half_unpack)
+    result = _run_and_wait(fetcher, qapp)
+
+    assert result == {"error": "Could not install go-ios: disk full"}
+    assert seen_while_unpacking == [False]
+    assert list(tmp_path.iterdir()) == []

@@ -34,6 +34,7 @@ def test_dialog_reflects_initial_values(qapp):
         "clear_on_start": True,
         "adb_path": "/opt/platform-tools/adb",
         "addr2line_path": "/opt/ndk/addr2line",
+        "ios_tool_dir": "C:/tools/go-ios",
         "follow": False,
         "reopen_last": True,
         "autosave": True,
@@ -300,3 +301,59 @@ def test_settings_opens_with_ctrl_comma(qapp, tmp_path, monkeypatch):
     QTest.keyClick(window, Qt.Key_Comma, Qt.ControlModifier)
 
     assert opened == [True]
+
+
+def test_the_iphone_tool_folder_shows_only_where_supported_and_is_always_kept(qapp):
+    from PySide6.QtWidgets import QLabel
+
+    from zlog.ui.settings_dialog import SettingsDialog
+
+    for shown in (True, False):
+        dlg = SettingsDialog({"ios_tool_dir": "C:/tools/go-ios"}, show_ios_tool=shown, **_OPTS)
+        labels = [label.text() for label in dlg.findChildren(QLabel)]
+        assert ("iPhone tool folder" in labels) is shown
+        assert dlg.ios_tool_dir_edit.isHidden() is not shown
+        assert dlg.get_values()["ios_tool_dir"] == "C:/tools/go-ios"
+
+
+def test_browse_fills_the_iphone_tool_folder(qapp, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+
+    from zlog.ui import settings_dialog
+
+    picked = ["D:/apps/go-ios", ""]
+    monkeypatch.setattr(
+        settings_dialog.QFileDialog, "getExistingDirectory", lambda *a: picked.pop(0)
+    )
+    dlg = settings_dialog.SettingsDialog({}, show_ios_tool=True, **_OPTS)
+    row = dlg.ios_tool_dir_edit.parentWidget().findChildren(QPushButton)
+    browse = [button for button in row if button.text() == "Browse…"][-1]
+    browse.click()
+    assert dlg.get_values()["ios_tool_dir"] == "D:/apps/go-ios"
+    browse.click()
+    assert dlg.get_values()["ios_tool_dir"] == "D:/apps/go-ios"
+
+
+def test_the_iphone_tool_folder_survives_a_relaunch(window):
+    from zlog.ui.main_window import MainWindow
+
+    values = window._collect_settings()
+    assert values["ios_tool_dir"] == ""
+    window._apply_settings_values(values | {"ios_tool_dir": "C:/tools/go-ios"})
+
+    relaunched = MainWindow()
+    relaunched._load_and_apply_settings()
+    assert relaunched._collect_settings()["ios_tool_dir"] == "C:/tools/go-ios"
+
+
+@pytest.mark.parametrize(("platform", "shown"), [("win32", True), ("linux", False)])
+def test_settings_offers_the_iphone_tool_folder_only_on_windows(
+    window, monkeypatch, platform, shown
+):
+    from zlog.ui import main_window
+
+    opened = []
+    monkeypatch.setattr(main_window.sys, "platform", platform)
+    monkeypatch.setattr(main_window.SettingsDialog, "exec", lambda self: opened.append(self) and 0)
+    window._open_settings()
+    assert opened[0].ios_tool_dir_edit.isHidden() is not shown

@@ -8,9 +8,12 @@ window and the tests reach them exactly as before.
 
 from __future__ import annotations
 
+import sys
+
 from PySide6.QtGui import QAction, QActionGroup
 
 from zlog.core.export import to_csv, to_html, to_json
+from zlog.core.iostool import ios_supported
 from zlog.ui.theme import THEMES
 
 
@@ -66,6 +69,10 @@ def build_menus(win) -> None:
     win.device_files_act = file_menu.addAction("Device &Files…")
     win.device_files_act.setToolTip("Browse the phone's files and copy them to this PC")
     win.device_files_act.triggered.connect(win._show_device_files)
+    if ios_supported(sys.platform):
+        win.ios_setup_act = file_menu.addAction("Set &up iPhone…")
+        win.ios_setup_act.setToolTip("Check and get what zLog needs to read an iPhone")
+        win.ios_setup_act.triggered.connect(win._show_ios_setup)
     merged_act = file_menu.addAction("&Merge All Devices")
     merged_act.triggered.connect(win.start_merged)
     # Same code path as picking "This PC" in the device box and pressing Start;
