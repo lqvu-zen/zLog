@@ -211,6 +211,9 @@ def build_stylesheet(theme: Theme) -> str:
         f"    padding: 4px; }}\n"
         f"QMenuBar, QMenu {{ background-color: {theme.window}; color: {theme.text}; }}\n"
         f"QStatusBar {{ color: {theme.text}; }}\n"
+        f"QProgressBar#copyProgress {{ background-color: {theme.window};\n"
+        f"    border: 1px solid {theme.field_border}; border-radius: 3px; }}\n"
+        f"QProgressBar#copyProgress::chunk {{ background-color: {theme.accent}; }}\n"
         # Styling the indicator's border replaces Qt's native check glyph, so the
         # checked state needs its own look or on/off render as the same empty box.
         # Give unchecked a visible bordered box and fill checked with the selection

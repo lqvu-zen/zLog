@@ -134,11 +134,13 @@ def test_adb_only_controls_disable_for_local_source(win_local):
     assert window.clear_device_btn.isEnabled() is False
     assert window.connect_btn.isEnabled() is False
     assert window.dumpsys_act.isEnabled() is False
+    assert window.device_files_act.isEnabled() is False
     assert window.package_box.isEnabled() is True  # log-driven; works for proc:
 
     window.device_box.setCurrentIndex(window.device_box.findData("emulator-5554"))
     assert window.clear_device_btn.isEnabled() is True
     assert window.dumpsys_act.isEnabled() is True
+    assert window.device_files_act.isEnabled() is True
 
 
 def test_merged_view_skips_the_local_entry(window):

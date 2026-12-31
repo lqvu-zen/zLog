@@ -95,7 +95,8 @@ emitting process, so you focus on the app you're debugging with the usual query
 bar — `proc:myapp.exe` or `pid:1234`. **Stop** ends the capture.
 
 While **This PC** is selected, the device-only controls (Clear device, Wi-Fi,
-Capture dumpsys, Crash Reports) grey out, since there's no device to talk to.
+Capture dumpsys, Crash Reports, Device Files) grey out, since there's no device to talk
+to.
 
 This is the same mechanism Sysinternals DebugView uses, so a few things follow
 from it: only one capturer can run at a time (close DebugView or a debugger first),
@@ -322,6 +323,31 @@ app or reason. The phone doesn't need to be rooted, and a running capture keeps 
 
 **Save…** writes the report as shown, masked if **File → Export → Redact secrets** is
 on. Text you select and copy isn't masked. **Refresh** reads the list again.
+
+## Copying files from a phone
+
+**File → Device Files…** browses the selected phone's folders and copies files to this
+PC. Nothing on the phone is changed, and a running capture keeps going. Pick a place in
+**Look in**:
+
+- **App's private files** — the app's own folder. Android normally opens it only for
+  debuggable builds; for any other build zLog says it was refused.
+- **App's shared files** — the app's folder in `/sdcard/Android/data`, for any build. Some
+  phones refuse this too.
+- **Device storage** — `/sdcard`, with Download, Pictures and the rest.
+
+For the first two, choose an installed app in **App** or type its package name. You can
+also type a full path in **Path**. Double-click a folder or press Enter to open it, and use
+**Up** or Backspace to go back.
+
+Select files or folders (Ctrl or Shift for several) and press **Copy to PC…**. **Cancel**
+or Esc stops a copy and keeps the files already finished.
+
+- A file or folder never replaces one on the PC: `log.txt` is saved as `log (2).txt`.
+- Characters Windows can't use in a name become `_`, and the summary counts changed names.
+- Links and special files are skipped. Anything that couldn't be copied is listed with the
+  reason, and the rest is still copied.
+- After one file is copied, **Open in zLog** opens it in a tab.
 
 ## Watching for a pattern
 

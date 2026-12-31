@@ -65,6 +65,7 @@ from PySide6.QtWidgets import (
 
 from zlog.adb.connect import connect as adb_connect
 from zlog.adb.crash_reports import AdbCrashReportSource
+from zlog.adb.device_files import AdbDeviceFileSource, is_package_name
 from zlog.adb.devices import device_abi, list_devices
 from zlog.adb.packages import clear_logcat
 from zlog.adb.processes import list_process_map
@@ -142,6 +143,7 @@ from zlog.ui.crash_reports_dialog import CrashReportsDialog, stop_jobs
 from zlog.ui.cross_tab_search_dialog import CrossTabSearchDialog
 from zlog.ui.device_controller import DeviceController
 from zlog.ui.empty_state import empty_message
+from zlog.ui.file_explorer import FileExplorer, stop_file_jobs
 from zlog.ui.file_loader import FileLoader
 from zlog.ui.highlight_rules_dialog import HighlightRulesDialog
 from zlog.ui.log_format_dialog import LogFormatDialog
@@ -232,6 +234,7 @@ class MainWindow(QMainWindow):
         self._native_resolvers: list[NativeSymbolResolver] = []  # keep refs so they aren't GC'd
         self._device_abi_cache: tuple[str, str | None] | None = None  # (serial, abi), memoized
         self._crash_dialog: CrashReportsDialog | None = None
+        self._file_explorer: FileExplorer | None = None
         self._report_symbols = ReportSymbols(self._symbolicator)
         # Owns reader attach/detach for every capture kind (see CaptureController);
         # `capture.extra_readers` holds the merged-view / DBWIN companions.
@@ -829,6 +832,7 @@ class MainWindow(QMainWindow):
         self.connect_btn.setEnabled(adb)
         self.dumpsys_act.setEnabled(adb)
         self.crash_reports_act.setEnabled(adb)
+        self.device_files_act.setEnabled(adb)
 
     def _update_package_enabled(self) -> None:
         # The App selector is log-driven (proc: filter) plus, on Windows, the
@@ -1809,6 +1813,47 @@ class MainWindow(QMainWindow):
 
     def _resolve_report_frames(self, text: str, abi: str) -> None:
         self._maybe_resolve_native_frames([parse_line(line) for line in text.split("\n")], abi)
+
+    def _show_device_files(self) -> None:
+        from zlog.core.procinfo import strip_marker
+
+        serial = self._current_serial() or self.device_box.currentData()
+        if not serial or is_local_source(serial):
+            self.statusBar().showMessage("Select a device first to browse its files.")
+            return
+        explorer = self._file_explorer
+        if explorer is not None:
+            open_label = explorer.source.device_label
+            if open_label == serial or explorer.is_copying:
+                if open_label != serial:
+                    self.statusBar().showMessage(
+                        f"Still copying files from {open_label}. Cancel that copy or let it "
+                        f"finish, then open the files on {serial}."
+                    )
+                explorer.raise_()
+                explorer.activateWindow()
+                return
+            explorer.close()
+        app = strip_marker(self.package_box.currentText())
+        explorer = FileExplorer(
+            AdbDeviceFileSource(serial, self._adb_path),
+            app if is_package_name(app) else "",
+            self._open_log_in_tab,
+            self,
+        )
+        explorer.finished.connect(lambda _result, e=explorer: self._forget_file_explorer(e))
+        explorer.tool_missing.connect(self._on_file_tool_missing)
+        self._file_explorer = explorer
+        explorer.show()
+
+    def _forget_file_explorer(self, explorer: FileExplorer) -> None:
+        if self._file_explorer is explorer:
+            self._file_explorer = None
+        explorer.deleteLater()
+
+    def _on_file_tool_missing(self) -> None:
+        self._set_adb_missing(True)
+        self._maybe_offer_adb_setup()
 
     def _diff_against_file(self) -> None:
         """Compare the current log with another saved log (unified, colored diff)."""
@@ -4206,4 +4251,7 @@ class MainWindow(QMainWindow):
         self.stop()
         if self._crash_dialog is not None:
             self._crash_dialog.close()
+        if self._file_explorer is not None:
+            self._file_explorer.close()
         stop_jobs()
+        stop_file_jobs()

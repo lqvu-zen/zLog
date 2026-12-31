@@ -36,7 +36,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-01** adb logcat streams with the chosen device, buffers and tail count. | W CLI | `tests/test_reader.py`, `tests/test_cli.py::test_run_tail_filters_stream_to_out` |
 | **SO-02** A newly connected device is preferred; the remembered one otherwise. | W | `tests/test_device_controller.py` |
 | **SO-03** A dropped device stream resumes from the last timestamp. | W | `tests/test_main_window_settings.py::test_last_time_tracked_and_reconnect_resumes` |
-| **SO-04** zLog works without adb, offering to fetch it once, never at startup. While adb is missing, the empty view and the status bar offer Get adb…, until Stop, Refresh or a new path finds it. | W | `tests/test_adb_setup_prompt.py`, `tests/test_main_window_adb.py`, `tests/test_empty_state.py` |
+| **SO-04** zLog works without adb, offering to fetch it once, never at startup; Device Files… offers it too, and its Refresh uses an adb that has since become available. While adb is missing, the empty view and the status bar offer Get adb…, until Stop, Refresh or a new path finds it. | W | `tests/test_adb_setup_prompt.py`, `tests/test_main_window_adb.py`, `tests/test_empty_state.py`, `tests/test_file_explorer.py::test_a_missing_adb_offers_to_fetch_it`, `tests/test_file_explorer.py::test_refresh_uses_an_adb_that_became_available` |
 | **SO-05** This PC captures Windows debug output. | W | `tests/test_dbwin.py`, `tests/test_main_window_dbwin.py` (live capture **untested**) |
 | **SO-06** A Windows Event Log channel streams. | W | `tests/test_winevent.py`, `tests/test_main_window_evtlog.py` (live subscription **untested**) |
 | **SO-07** A launched app's stdout and stderr are captured and Stop ends it. | W | `tests/test_launcher.py` |
@@ -46,6 +46,8 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-11** A running Docker container can be attached. | W | `tests/test_docker_source.py`, `tests/test_containers.py` |
 | **SO-12** One button starts and stops the active tab's capture; it says Stop for every source, a merged view and a dropped device. | W | `tests/test_header.py`, `tests/test_file_follower.py`, `tests/test_dir_follower.py`, `tests/test_main_window_evtlog.py` |
 | **SO-13** An Android phone's saved crash reports are listed, read and saved without freezing the window; none saved, no device and a refused read each say so. | W X | `tests/test_adb_crash_reports.py`, `tests/test_crash_reports_dialog.py` (reading from a real phone **untested**) |
+| **SO-14** A phone's folders are browsed from an app, from storage or by a typed path without freezing the window; empty, refused, partly read, missing and disconnected each say so. Greyed out for This PC. | W | `tests/test_adb_device_files.py`, `tests/test_file_explorer.py::test_an_apps_files_are_listed_and_folders_open`, `tests/test_file_explorer.py::test_the_place_the_app_and_the_path_follow_what_is_shown`, `tests/test_file_explorer.py::test_no_app_empty_refused_and_partly_read_each_say_so`, `tests/test_file_explorer.py::test_the_window_stays_responsive_while_listing_and_copying`, `tests/test_file_explorer.py::test_no_device_says_to_select_one`, `tests/test_file_explorer.py::test_the_action_opens_raises_and_replaces_the_window`, `tests/test_main_window_dbwin.py::test_adb_only_controls_disable_for_local_source` (on a real phone **untested**) |
+| **SO-15** Chosen files and folders are copied from a phone byte for byte, with progress and Cancel; nothing on the PC is overwritten, nothing lands outside the chosen folder, and no partial file is left by a cancel, a failure or closing. | W | `tests/test_adb_device_files.py`, `tests/test_file_explorer.py::test_a_whole_folder_is_copied_byte_for_byte`, `tests/test_file_explorer.py::test_hostile_names_write_nothing_outside_the_folder`, `tests/test_file_explorer.py::test_names_windows_rejects_are_changed`, `tests/test_file_explorer.py::test_a_clash_keeps_both`, `tests/test_file_explorer.py::test_a_refused_folder_is_listed_and_not_created`, `tests/test_file_explorer.py::test_cancelling_a_copy_leaves_finished_files_only`, `tests/test_file_explorer.py::test_closing_mid_copy_stops_it_and_leaves_no_partial_file`, `tests/test_file_explorer.py::test_closing_zlog_mid_copy_leaves_no_partial_file`, `tests/test_file_explorer.py::test_items_that_were_not_copied_are_listed`, `tests/test_file_explorer.py::test_one_copied_file_can_be_opened` (on a real phone **untested**) |
 
 ## 3. Filtering and search
 
@@ -90,7 +92,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **ST-06** CSV, JSON, HTML and PDF export the visible rows, escaped, with notes. | X | `tests/test_export.py`, `tests/test_pdf_export.py` |
 | **ST-07** Redaction masks emails, IPs and tokens in output when on. | X | `tests/test_redact.py`, `tests/test_main_window_settings.py::test_redact_toggle_drives_maybe_redact`, `tests/test_crash_reports_dialog.py::test_redact_masks_the_saved_report` |
 | **ST-08** A watch hit runs its command without a shell and posts its webhook, throttled. | W | `tests/test_watch_action.py`, `tests/test_webhook_sender.py` |
-| **ST-09** Settings opens from File, Ctrl+, and the command palette. | W | `tests/test_settings_dialog.py::test_view_menu_decluttered_and_palette_parity`, `tests/test_settings_dialog.py::test_settings_opens_with_ctrl_comma` |
+| **ST-09** Settings opens from File, Ctrl+, and the command palette, which also lists Device Files. | W | `tests/test_settings_dialog.py::test_view_menu_decluttered_and_palette_parity`, `tests/test_settings_dialog.py::test_settings_opens_with_ctrl_comma`, `tests/test_file_explorer.py::test_the_palette_lists_device_files` |
 
 ## Escapes
 
@@ -114,4 +116,5 @@ A process rule broken by a session gets one line here: what happened, and the gu
 - SO-05: live debug-output capture.
 - SO-06: live Event Log subscription.
 - SO-13: reading crash reports from a real phone.
+- SO-14 and SO-15: browsing and copying with Device Files on a real phone. On one MIUI phone the listing command, a release app's refusal and an app's shared folder were checked by hand with `adb`, not in zLog. Reading an app's private files has never succeeded on a phone, because no debug build was available to try.
 - The built Windows executable: only the maintainer's release checklist.

@@ -63,6 +63,9 @@ def build_menus(win) -> None:
     win.crash_reports_act = file_menu.addAction("Crash &Reports…")
     win.crash_reports_act.setToolTip("List, read and save the crash reports the phone has kept")
     win.crash_reports_act.triggered.connect(win._show_crash_reports)
+    win.device_files_act = file_menu.addAction("Device &Files…")
+    win.device_files_act.setToolTip("Browse the phone's files and copy them to this PC")
+    win.device_files_act.triggered.connect(win._show_device_files)
     merged_act = file_menu.addAction("&Merge All Devices")
     merged_act.triggered.connect(win.start_merged)
     # Same code path as picking "This PC" in the device box and pressing Start;

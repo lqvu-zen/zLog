@@ -22,6 +22,7 @@ Scenarios:
     header-idle     the header with a device and with none, Light and Dark
     header-streaming  the header streaming, paused and with Follow off
     symbols-popup   the Symbols popup, empty and loaded, and the button's dot
+    device-files    the Device Files window in every state
 
 Screenshots are written to ``../screenshots/`` next to this script.
 
@@ -65,7 +66,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(errors="replace")
     sys.stderr.reconfigure(errors="replace")
 
-from PySide6.QtCore import QObject, Signal  # noqa: E402  (after env setup)
+from PySide6.QtCore import QItemSelectionModel, QObject, Signal  # noqa: E402  (after env setup)
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from zlog.core.devices import Device  # noqa: E402
@@ -1110,6 +1111,189 @@ def scenario_crash_reports_saved(window: MainWindow) -> None:
     _shot_crash_dialog(window, dialog, "crash-reports-saved")
 
 
+APP_FILES = {
+    "cache": {},
+    "databases": {"shop.db": 96_000},
+    "files": {"log.txt": 48_213, "old": {"log.1.txt": 1_204_224, "older": {}}},
+    "shared_prefs": {"settings.xml": 1_432},
+    "crash.log": 20_480,
+    "lib": "link",
+    "session.bin": 3_460_301,
+}
+
+
+class _StandInFiles:
+    device_label = "emulator-5554"
+    takes_paths = True
+
+    def __init__(self, tree, notice="", error=None, held_at=""):
+        from zlog.core.device_files import DevicePlace
+
+        self.places = (
+            DevicePlace("private", "App's private files", True),
+            DevicePlace("shared", "App's shared files", True),
+            DevicePlace("storage", "Device storage", False),
+        )
+        self._tree = tree
+        self._notice = notice
+        self._error = error
+        self._held_at = held_at
+        self.reached = threading.Event()
+
+    def list_apps(self, token):
+        from zlog.core.device_files import DeviceApps
+
+        return DeviceApps(("com.example.game", "com.example.mail", "com.example.shop"))
+
+    def open_place(self, place, app):
+        from zlog.core.device_files import DeviceLocation
+
+        if place.id == "private":
+            return DeviceLocation("", app)
+        return DeviceLocation(f"/sdcard/Android/data/{app}" if place.needs_app else "/sdcard")
+
+    def locate(self, text):
+        from zlog.core.device_files import DeviceLocation
+
+        return DeviceLocation(text)
+
+    def display_path(self, location):
+        if not location.app:
+            return location.path
+        return f"/data/data/{location.app}/{location.path}".rstrip("/")
+
+    def list_folder(self, location, token):
+        from zlog.core.device_files import DeviceFile, FolderListing
+
+        time.sleep(0.12)
+        self._hold(f"list {location.path}", token)
+        if self._error is not None:
+            raise self._error
+        entries = []
+        for number, (name, value) in enumerate(self._folder(location).items()):
+            kind, size = "file", value
+            if not isinstance(value, int):
+                kind, size = value if isinstance(value, str) else "folder", 4096
+            entries.append(DeviceFile(name, kind, size, 1_798_700_000 - number * 86_000))
+        return FolderListing(tuple(entries), self._notice)
+
+    def copy_file(self, location, target, on_bytes, token):
+        from zlog.core.device_files import DeviceLocation
+
+        above, _, name = location.path.rpartition("/")
+        size = self._folder(DeviceLocation(above, location.app))[name]
+        target.write_bytes(b"x")
+        on_bytes(size // 2)
+        time.sleep(0.12)
+        on_bytes(0)
+        self._hold(f"copy {location.path}", token)
+        on_bytes(size - size // 2)
+
+    def _folder(self, location):
+        folder = self._tree
+        for name in filter(None, location.path.split("/")):
+            folder = folder.get(name, folder)
+        return folder
+
+    def _hold(self, step, token):
+        if step == self._held_at:
+            self.reached.set()
+            released = threading.Event()
+            with token.attached(released.set):
+                released.wait()
+            token.raise_if_cancelled()
+
+
+def _spin_until(condition) -> None:
+    while not condition():
+        QApplication.processEvents()
+        time.sleep(0.005)
+
+
+def scenario_device_files(window: MainWindow) -> None:
+    from PySide6.QtWidgets import QFileDialog
+
+    from zlog.core.device_files import DeviceFileError, ItemRefused
+    from zlog.ui.file_explorer import FileExplorer
+
+    def explorer(source, app="com.example.shop", settle=True):
+        dialog = FileExplorer(source, app, lambda _path: None, window)
+        dialog.show()
+        if settle:
+            _spin_until(lambda: dialog._listing_job is None and dialog._apps_job is None)
+        return dialog
+
+    def shot(dialog, name, themes=("Light",)):
+        for theme in themes:
+            window.apply_theme(theme)
+            _shot(dialog, f"device-files-{name}-{theme.lower()}")
+        window.apply_theme("Light")
+        dialog.reject()
+        dialog.close()
+
+    def select(dialog, *names):
+        dialog.table.clearSelection()
+        flags = QItemSelectionModel.Select | QItemSelectionModel.Rows
+        for row in range(dialog.model.rowCount()):
+            if dialog.model.entry(row).name in names:
+                dialog.table.selectionModel().select(dialog.model.index(row, 0), flags)
+
+    both = ("Light", "Dark")
+    dialog = explorer(_StandInFiles(APP_FILES))
+    select(dialog, "files", "crash.log")
+    shot(dialog, "app", both)
+
+    refused = ItemRefused(
+        "Android opens private files only for debuggable builds, and this build of "
+        "com.example.shop isn't one. Try App's shared files."
+    )
+    shot(explorer(_StandInFiles({}, error=refused)), "refused", both)
+    shot(explorer(_StandInFiles(APP_FILES), app=""), "no-app")
+    shot(explorer(_StandInFiles(APP_FILES, held_at="list "), settle=False), "loading")
+    shot(explorer(_StandInFiles({})), "empty")
+    notice = "Some items here could not be read, so this list is incomplete."
+    shot(explorer(_StandInFiles(APP_FILES, notice)), "partly-read")
+    lost = DeviceFileError("The phone is no longer connected. Reconnect it, then press Refresh.")
+    shot(explorer(_StandInFiles({}, error=lost)), "disconnected")
+
+    long_name = "a very long file name " * 9 + "ab"
+    names = {
+        long_name: 12_000,
+        "Giỏ hàng của bạn.log": 2_048,
+        "購物車是空的.txt": 900,
+        "سلة التسوق فارغة.txt": 1_100,
+        "two\nlines.txt": 10,
+        "broken\ufffd": "unreadable",
+    }
+    shot(explorer(_StandInFiles(names)), "names")
+
+    with tempfile.TemporaryDirectory(prefix="zlog-driver-") as folder:
+
+        def pick_new_folder(_parent, _title, _start):
+            picked = Path(tempfile.mkdtemp(dir=folder), "Phone files")
+            picked.mkdir()
+            return str(picked)
+
+        QFileDialog.getExistingDirectory = pick_new_folder
+
+        def copying(tree, *names, held_at=""):
+            source = _StandInFiles(tree, held_at=held_at)
+            dialog = explorer(source)
+            select(dialog, *names)
+            dialog.copy()
+            _spin_until(source.reached.is_set if held_at else lambda: not dialog.is_copying)
+            return dialog
+
+        shot(copying(APP_FILES, "crash.log", "files", held_at="list files/old/older"), "counting")
+        shot(copying(APP_FILES, "session.bin", "files", held_at="copy session.bin"), "copying")
+        shot(copying(APP_FILES, "crash.log"), "copied")
+        shot(copying(APP_FILES, "files", "lib", "crash.log"), "copied-problems")
+        dialog = copying(APP_FILES, "crash.log", "session.bin", held_at="copy session.bin")
+        dialog.cancel_copy()
+        _spin_until(lambda: not dialog.is_copying)
+        shot(dialog, "cancelled")
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
     "header-idle": scenario_header_idle,
@@ -1124,6 +1308,7 @@ SCENARIOS = {
     "crash-reports-no-match": scenario_crash_reports_no_match,
     "crash-reports-long": scenario_crash_reports_long,
     "crash-reports-saved": scenario_crash_reports_saved,
+    "device-files": scenario_device_files,
     "first-run": scenario_first_run,
     "no-adb": scenario_no_adb,
     "dark-fields": scenario_dark_fields,
