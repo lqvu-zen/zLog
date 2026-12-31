@@ -354,6 +354,7 @@ def test_settings_offers_the_iphone_tool_folder_only_on_windows(
 
     opened = []
     monkeypatch.setattr(main_window.sys, "platform", platform)
+    monkeypatch.setattr(main_window.shutil, "which", lambda name: None)
     monkeypatch.setattr(main_window.SettingsDialog, "exec", lambda self: opened.append(self) and 0)
     window._open_settings()
     assert opened[0].ios_tool_dir_edit.isHidden() is not shown
