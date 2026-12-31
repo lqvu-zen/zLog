@@ -1,6 +1,6 @@
 # zLog: project status
 
-Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 08:50 (UTC+7).
+Kept by the project manager (`/devflow:manage-project`). **This file is the master.** Coding sessions **read** it but don't edit it: plan progress goes in each plan's own Status. Last updated 2026-12-31 09:45 (UTC+7).
 
 ## Roles
 
@@ -29,7 +29,8 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 - CI is green on `5567f11` (run 52789910935, second attempt; the first sat queued and was cancelled). Test jobs now take under 3 minutes each, down from up to 4.5 hours.
 - 1.5.0 steps 1, 7 and 13 are done: header refresh (`280d07e`), saved rows with no thread ID (`d4395d9`), rejected second sender (`a3ea956`). CI is green on `a3ea956`.
 - Plans and the plan archive are no longer tracked by git (`bfce600`); workflow actions moved to Node 24 (`03058ca`).
-- Step 3 (Android crash reports): design approved, being built. Step 14 (native frames with only a BuildId) added, next after step 3.
+- 1.5.0 steps 3 and 14 are done: Android crash reports (`5aa444b`, not yet tried on a real phone), native frames with only a build ID (`d25c450`, CI green).
+- Step 15 (three more native frame parser faults) added, next in the plan's Order.
 - Step 13 left the other sources' error faults for a separate step, not yet planned.
 - Landed and pushed: `b327ab6` Adopt devflow.
 - 1.5.0 step 6 done (`704b34c`): go-ios works with a real iPhone. iPhone support is planned as steps 6 to 12 (`c676a79`); step 13 is the listener's rejected-sender fix.
@@ -55,6 +56,7 @@ Kept by the project manager (`/devflow:manage-project`). **This file is the mast
 
 ## Decision log
 
+- 2026-12-31 09:45: **The three other native frame parser faults are fixed as one separate step, before 1.5.0** ("go as your recommendations"). `+` in library names, an offset frame that already has a symbol, a symbol starting with "offset". Added as step 15.
 - 2026-12-31 08:50: **The BuildId parser fault is fixed as its own step, before 1.5.0.** Added as step 14, after step 3 and before step 4.
 - 2026-12-31 08:47: **The Android crash reports design is approved as recommended.** Dropbox app crashes, native crashes, ANRs and tombstones plus the crash log, system apps included; a separate 760×520 window; no log tab; the screenshot driver may be edited.
 - 2026-12-29 21:57: **The listener's reconnect fix is approved, and the rejected-sender problem is fixed separately, before 1.5.0** ("go as your recommendations"). Added as step 13; an unterminated last line from a sender stays dropped.
