@@ -60,6 +60,9 @@ def build_menus(win) -> None:
     # Kept on the window: it's adb-only, so it greys out for a local source.
     win.dumpsys_act = file_menu.addAction("Capture &dumpsys…")
     win.dumpsys_act.triggered.connect(win._capture_dumpsys)
+    win.crash_reports_act = file_menu.addAction("Crash &Reports…")
+    win.crash_reports_act.setToolTip("List, read and save the crash reports the phone has kept")
+    win.crash_reports_act.triggered.connect(win._show_crash_reports)
     merged_act = file_menu.addAction("&Merge All Devices")
     merged_act.triggered.connect(win.start_merged)
     # Same code path as picking "This PC" in the device box and pressing Start;

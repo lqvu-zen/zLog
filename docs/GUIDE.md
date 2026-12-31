@@ -95,7 +95,7 @@ emitting process, so you focus on the app you're debugging with the usual query
 bar — `proc:myapp.exe` or `pid:1234`. **Stop** ends the capture.
 
 While **This PC** is selected, the device-only controls (Clear device, Wi-Fi,
-Capture dumpsys) grey out, since there's no device to talk to.
+Capture dumpsys, Crash Reports) grey out, since there's no device to talk to.
 
 This is the same mechanism Sysinternals DebugView uses, so a few things follow
 from it: only one capturer can run at a time (close DebugView or a debugger first),
@@ -144,7 +144,8 @@ Windows-only; the action reports that and does nothing elsewhere.
 ProGuard/R8 `mapping.txt` and **Load symbols…** a folder of native libraries; crash
 traces are then shown deobfuscated while **Symbolicate** is ticked. **Remove
 mapping** and **Remove symbols** unload them. The button shows a dot when something
-is loaded, and its tooltip names it.
+is loaded, and its tooltip names it. Reports opened with **File → Crash Reports…** are
+deobfuscated the same way.
 
 ## Filtering with the query bar
 
@@ -304,6 +305,23 @@ ends all the device streams at once.
 **File → Capture dumpsys…** saves a one-shot `adb shell dumpsys` to a text file —
 leave the service blank for everything, or name one (e.g. `battery`, `meminfo`,
 `activity`) to grab just that. Handy to keep next to a log for context.
+
+## Reading a phone's crash reports
+
+**File → Crash Reports…** lists the crash reports the selected phone has saved, newest
+first: app crashes, native crashes, apps not responding and tombstones, for installed
+and system apps. The last item, **Crash log**, is the phone's recent crash lines from
+every app. Select a report to read it; type in **Filter by app** to narrow the list by
+app or reason. The phone doesn't need to be rooted, and a running capture keeps going.
+
+- Android usually keeps these reports for about 3 days, and phone makers can change that.
+- When an app crashes over and over, Android skips some of the repeats. The crash log
+  may still show them.
+- A native crash can appear twice: a short report and the full **Tombstone**.
+- If a mapping or symbols are loaded, the report is shown deobfuscated.
+
+**Save…** writes the report as shown, masked if **File → Export → Redact secrets** is
+on. Text you select and copy isn't masked. **Refresh** reads the list again.
 
 ## Watching for a pattern
 

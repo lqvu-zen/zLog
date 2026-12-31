@@ -45,6 +45,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **SO-10** A TCP listener streams one connection at a time, loopback unless remote is ticked; a sender that reconnects right after disconnecting is accepted; a second sender is rejected with a message while the first keeps streaming; a failed bind stops only its own tab and says why. | W | `tests/test_net_reader.py`, `tests/test_network_source.py::test_rejected_second_sender_leaves_the_first_streaming`, `tests/test_network_source.py` |
 | **SO-11** A running Docker container can be attached. | W | `tests/test_docker_source.py`, `tests/test_containers.py` |
 | **SO-12** One button starts and stops the active tab's capture; it says Stop for every source, a merged view and a dropped device. | W | `tests/test_header.py`, `tests/test_file_follower.py`, `tests/test_dir_follower.py`, `tests/test_main_window_evtlog.py` |
+| **SO-13** An Android phone's saved crash reports are listed, read and saved without freezing the window; none saved, no device and a refused read each say so. | W X | `tests/test_adb_crash_reports.py`, `tests/test_crash_reports_dialog.py` (reading from a real phone **untested**) |
 
 ## 3. Filtering and search
 
@@ -68,7 +69,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **VI-01** Follow tails new lines only when at the bottom with no row selected. | W | `tests/test_follow_scroll.py` |
 | **VI-02** Large captures stay responsive; the line limit keeps the last N. | W | `tests/test_perf.py`, `tests/test_log_model.py::test_max_rows_trims_to_last_n` |
 | **VI-03** Bookmarks, notes and incident jumps survive trimming. | W | `tests/test_log_model.py::test_bookmark_labels_survive_ring_buffer_trim`, `tests/test_log_model.py::test_max_rows_remaps_incidents` |
-| **VI-04** Loaded mappings and symbols deobfuscate crash traces; they are loaded and removed in the Symbols popup, and its button shows when something is loaded. | W X | `tests/test_symbolicate.py`, `tests/test_log_delegate_symbolicate.py`, `tests/test_main_window_symbolicate.py`, `tests/test_symbols_popup.py` |
+| **VI-04** Loaded mappings and symbols deobfuscate crash traces in the log and in fetched crash reports; they are loaded and removed in the Symbols popup, and its button shows when something is loaded. | W X | `tests/test_symbolicate.py`, `tests/test_log_delegate_symbolicate.py`, `tests/test_main_window_symbolicate.py`, `tests/test_symbols_popup.py`, `tests/test_crash_reports_dialog.py::test_a_mapping_changes_shown_and_saved_text`, `tests/test_crash_reports_dialog.py::test_a_native_frame_shows_its_symbol_without_asking_the_phone_for_its_abi`, `tests/test_crash_reports_dialog.py::test_a_report_does_not_change_the_symbols_of_the_live_log`, `tests/test_crash_reports_dialog.py::test_reports_with_different_abis_keep_their_own_symbols` |
 | **VI-05** Every theme is complete and custom themes persist; one saved before a new color existed loads with a fallback. | W | `tests/test_theme.py`, `tests/test_theme_io.py`, `tests/test_theme.py::test_primary_button_text_is_readable_in_every_theme`, `tests/test_theme_io.py::test_old_theme_borrows_the_primary_button_colors_from_its_selection`, `tests/test_main_window_settings.py::test_custom_theme_round_trips_through_settings` |
 | **VI-06** Every field has a visible border (3:1 in the built-in themes) and a focus border; the theme editor warns about a faint one. | W | `tests/test_theme.py::test_field_borders_stand_out_in_every_theme`, `tests/test_theme.py::test_stylesheet_paints_the_field_border_and_focus_border`, `tests/test_theme.py::test_invalid_regex_tint_keeps_the_field_border`, `tests/test_theme_editor.py::test_faint_field_border_warns_and_a_strong_one_clears_it`, `tests/test_app_style.py` |
 | **VI-07** Details stay collapsed until a line is selected, a click selects only that line, and a height the user set is restored. | W | `tests/test_detail_pane.py`, `tests/test_detail_pane.py::test_a_shaky_click_near_the_bottom_selects_only_that_line` |
@@ -87,7 +88,7 @@ Each entry is one line the user would recognise, **every surface** it appears on
 | **ST-04** A saved log reopens as it was; a missing pid or thread ID comes back as 0. | X | `tests/test_session.py`, `tests/test_session.py::test_row_without_thread_id_reopens_with_its_fields` |
 | **ST-05** A session bundle restores bookmarks and labels, including older bundles. | X | `tests/test_bundle.py`, `tests/test_bundle.py::test_row_without_thread_id_survives_a_bundle` |
 | **ST-06** CSV, JSON, HTML and PDF export the visible rows, escaped, with notes. | X | `tests/test_export.py`, `tests/test_pdf_export.py` |
-| **ST-07** Redaction masks emails, IPs and tokens in output when on. | X | `tests/test_redact.py`, `tests/test_main_window_settings.py::test_redact_toggle_drives_maybe_redact` |
+| **ST-07** Redaction masks emails, IPs and tokens in output when on. | X | `tests/test_redact.py`, `tests/test_main_window_settings.py::test_redact_toggle_drives_maybe_redact`, `tests/test_crash_reports_dialog.py::test_redact_masks_the_saved_report` |
 | **ST-08** A watch hit runs its command without a shell and posts its webhook, throttled. | W | `tests/test_watch_action.py`, `tests/test_webhook_sender.py` |
 | **ST-09** Settings opens from File, Ctrl+, and the command palette. | W | `tests/test_settings_dialog.py::test_view_menu_decluttered_and_palette_parity`, `tests/test_settings_dialog.py::test_settings_opens_with_ctrl_comma` |
 
@@ -108,4 +109,5 @@ A process rule broken by a session gets one line here: what happened, and the gu
 
 - SO-05: live debug-output capture.
 - SO-06: live Event Log subscription.
+- SO-13: reading crash reports from a real phone.
 - The built Windows executable: only the maintainer's release checklist.

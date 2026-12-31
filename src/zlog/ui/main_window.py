@@ -64,6 +64,7 @@ from PySide6.QtWidgets import (
 )
 
 from zlog.adb.connect import connect as adb_connect
+from zlog.adb.crash_reports import AdbCrashReportSource
 from zlog.adb.devices import device_abi, list_devices
 from zlog.adb.packages import clear_logcat
 from zlog.adb.processes import list_process_map
@@ -74,6 +75,7 @@ from zlog.core.anchor import pick_anchor
 from zlog.core.applog import get_logger
 from zlog.core.autosave import AUTOSAVE_CAP, rotate_path, should_rotate
 from zlog.core.bundle import parse_bundle
+from zlog.core.crash_reports import ReportSymbols
 from zlog.core.density import DEFAULT_DENSITY, DENSITY_NAMES, density_pad
 from zlog.core.devices import (
     Device,
@@ -103,7 +105,7 @@ from zlog.core.logformat import (
 from zlog.core.models import LEVEL_RANK, LogEntry, all_unparsed
 from zlog.core.native_trace import parse_native_frame
 from zlog.core.palette import match_commands
-from zlog.core.parser import BUILTIN_LOG_FORMATS
+from zlog.core.parser import BUILTIN_LOG_FORMATS, parse_line
 from zlog.core.plugins import load_colorizers
 from zlog.core.presets import (
     make_preset,
@@ -136,6 +138,7 @@ from zlog.core.watch_action import expand_command
 from zlog.ui import adb_setup_flow, export_actions
 from zlog.ui.build import build_layout, build_widgets
 from zlog.ui.capture_controller import CaptureController
+from zlog.ui.crash_reports_dialog import CrashReportsDialog, stop_jobs
 from zlog.ui.cross_tab_search_dialog import CrossTabSearchDialog
 from zlog.ui.device_controller import DeviceController
 from zlog.ui.empty_state import empty_message
@@ -225,9 +228,11 @@ class MainWindow(QMainWindow):
         self._mapping_path = ""  # loaded ProGuard/R8 mapping.txt path ("" = none)
         self._symbols_dir = ""  # loaded native symbols directory ("" = none)
         self._addr2line_path = ""  # explicit addr2line path ("" = "addr2line" from PATH)
-        self._native_pending: set[tuple[str, str]] = set()  # (lib, offset) resolution in flight
+        self._native_pending: set[tuple[str | None, tuple[str, str]]] = set()
         self._native_resolvers: list[NativeSymbolResolver] = []  # keep refs so they aren't GC'd
         self._device_abi_cache: tuple[str, str | None] | None = None  # (serial, abi), memoized
+        self._crash_dialog: CrashReportsDialog | None = None
+        self._report_symbols = ReportSymbols(self._symbolicator)
         # Owns reader attach/detach for every capture kind (see CaptureController);
         # `capture.extra_readers` holds the merged-view / DBWIN companions.
         self.capture = CaptureController(
@@ -823,6 +828,7 @@ class MainWindow(QMainWindow):
         self.clear_device_btn.setEnabled(adb)
         self.connect_btn.setEnabled(adb)
         self.dumpsys_act.setEnabled(adb)
+        self.crash_reports_act.setEnabled(adb)
 
     def _update_package_enabled(self) -> None:
         # The App selector is log-driven (proc: filter) plus, on Windows, the
@@ -1769,6 +1775,40 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"Could not save: {exc}")
             return
         self.statusBar().showMessage(f"Saved dumpsys to {Path(path).name}.")
+
+    def _show_crash_reports(self) -> None:
+        from zlog.core.procinfo import strip_marker
+
+        serial = self._current_serial() or self.device_box.currentData()
+        if not serial or is_local_source(serial):
+            self.statusBar().showMessage("Select a device first to read its crash reports.")
+            return
+        if self._crash_dialog is not None:
+            if self._crash_dialog.source.device_label == serial:
+                self._crash_dialog.raise_()
+                self._crash_dialog.activateWindow()
+                return
+            self._crash_dialog.close()
+        dialog = CrashReportsDialog(
+            AdbCrashReportSource(serial, self._adb_path()),
+            self._report_symbols,
+            self.redact_action.isChecked,
+            self._resolve_report_frames,
+            self._make_log_font(),
+            strip_marker(self.package_box.currentText()),
+            self,
+        )
+        dialog.finished.connect(lambda _result, d=dialog: self._forget_crash_dialog(d))
+        self._crash_dialog = dialog
+        dialog.show()
+
+    def _forget_crash_dialog(self, dialog: CrashReportsDialog) -> None:
+        if self._crash_dialog is dialog:
+            self._crash_dialog = None
+        dialog.deleteLater()
+
+    def _resolve_report_frames(self, text: str, abi: str) -> None:
+        self._maybe_resolve_native_frames([parse_line(line) for line in text.split("\n")], abi)
 
     def _diff_against_file(self) -> None:
         """Compare the current log with another saved log (unified, colored diff)."""
@@ -4021,6 +4061,7 @@ class MainWindow(QMainWindow):
         self.symbols_dir_edit.setText(label)
         self.symbols_dir_edit.setToolTip(path)
         self._save_settings()
+        self._refresh_symbolication_display()
         self.statusBar().showMessage(f"Native symbols directory set: {path}")
 
     def _clear_native_symbols_dir(self) -> None:
@@ -4037,6 +4078,8 @@ class MainWindow(QMainWindow):
     def _refresh_symbolication_display(self) -> None:
         self.table.viewport().update()
         self._update_detail(self.table.currentIndex())
+        if self._crash_dialog is not None:
+            self._crash_dialog.refresh_text()
 
     def _device_abi_for_native(self) -> str | None:
         """Best-effort, memoized per serial — see core/native_symbols.py's
@@ -4052,9 +4095,10 @@ class MainWindow(QMainWindow):
         self._device_abi_cache = (serial, abi)
         return abi
 
-    def _maybe_resolve_native_frames(self, entries: list[LogEntry]) -> None:
+    def _maybe_resolve_native_frames(self, entries: list[LogEntry], abi: str | None = None) -> None:
         if not self._symbols_dir or not self._symbolicator.enabled:
             return
+        cache = self._native_cache(abi)
         pending: list[tuple[str, str]] = []
         seen: set[tuple[str, str]] = set()
         for e in entries:
@@ -4062,29 +4106,36 @@ class MainWindow(QMainWindow):
             if frame is None:
                 continue
             key = (frame.lib, frame.offset)
-            if key in seen or key in self._native_pending or key in self._symbolicator.native_cache:
+            if key in seen or (abi, key) in self._native_pending or key in cache:
                 continue
             seen.add(key)
             pending.append(key)
         if not pending:
             return
-        self._native_pending.update(pending)
+        self._native_pending.update((abi, key) for key in pending)
         resolver = NativeSymbolResolver(
             pending,
             self._symbols_dir,
             self._addr2line_path,
-            self._device_abi_for_native(),
+            self._device_abi_for_native() if abi is None else abi,
             parent=self,
         )
-        resolver.resolved.connect(lambda result, r=resolver: self._on_native_resolved(r, result))
+        resolver.resolved.connect(
+            lambda result, r=resolver: self._on_native_resolved(r, result, abi)
+        )
         self._native_resolvers.append(resolver)
         resolver.start()
 
-    def _on_native_resolved(self, resolver, result: dict) -> None:
+    def _native_cache(self, abi: str | None):
+        if abi is None:
+            return self._symbolicator.native_cache
+        return self._report_symbols.native_cache(abi)
+
+    def _on_native_resolved(self, resolver, result: dict, abi: str | None) -> None:
         if resolver in self._native_resolvers:
             self._native_resolvers.remove(resolver)
-        self._native_pending.difference_update(result.keys())
-        self._symbolicator.native_cache.update(result)
+        self._native_pending.difference_update((abi, key) for key in result)
+        self._native_cache(abi).update(result)
         self._refresh_symbolication_display()
 
     def _toggle_pause(self) -> None:
@@ -4153,3 +4204,6 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         self._save_settings()
         self.stop()
+        if self._crash_dialog is not None:
+            self._crash_dialog.close()
+        stop_jobs()

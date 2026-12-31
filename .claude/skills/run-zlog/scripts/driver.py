@@ -37,6 +37,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -903,11 +904,226 @@ def scenario_symbols_popup(window: MainWindow) -> None:
         _shot(window, f"symbols-popup-button-{slug}")
 
 
+CRASH_TEXT = """Process: com.example.shop
+PID: 4242
+Package: com.example.shop v12 (1.2)
+Foreground: Yes
+Build: google/pixel/pixel:14/AP1A/1:user/release-keys
+
+a.b: Cart is empty
+\tat a.a.a(SourceFile:1)
+\tat android.os.Handler.dispatchMessage(Handler.java:106)
+\tat android.os.Looper.loop(Looper.java:288)
+\tat android.app.ActivityThread.main(ActivityThread.java:8061)
+"""
+TOMBSTONE_TEXT = """*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+Build fingerprint: 'google/pixel/pixel:14/AP1A/1:user/release-keys'
+ABI: 'arm64'
+pid: 77, tid: 80, name: RenderThread  >>> com.example.game <<<
+signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000
+backtrace:
+      #00 pc 0000000000001a2b  /data/app/com.example.game/libnative.so (offset 0x1000)
+      #01 pc 000000000009c3d4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164)
+"""
+CRASH_MAPPING = """com.example.shop.Cart -> a.a:
+    void checkout() -> a
+com.example.shop.CartException -> a.b:
+"""
+
+
+class _StandInCrashSource:
+    device_label = "emulator-5554"
+    empty_message = (
+        "No saved crash reports on this phone. Android usually keeps them for about 3 days."
+    )
+
+    def __init__(self, reports=(), notice="", error="", held=False):
+        from zlog.core.crash_reports import CrashReportList
+
+        self._result = CrashReportList(tuple(reports), notice)
+        self._error = error
+        self._gate = threading.Event()
+        if not held:
+            self._gate.set()
+
+    def list_reports(self):
+        from zlog.core.crash_reports import CrashReportError
+
+        self._gate.wait()
+        if self._error:
+            raise CrashReportError(self._error)
+        return self._result
+
+    def read_report(self, report):
+        return report.text or ""
+
+    def cancel(self) -> None:
+        self._gate.set()
+
+
+def _crash_samples():
+    from zlog.core.crash_reports import CrashReport
+
+    return [
+        CrashReport(
+            "1",
+            "2026-12-30 10:11:12",
+            "com.example.shop",
+            "Crash",
+            "a.b: Cart is empty",
+            CRASH_TEXT,
+        ),
+        CrashReport(
+            "2",
+            "2026-12-30 09:40:03",
+            "com.example.game",
+            "Tombstone",
+            "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000",
+            TOMBSTONE_TEXT,
+            "arm64-v8a",
+        ),
+        CrashReport(
+            "3",
+            "2026-12-29 18:02:55",
+            "com.example.mail",
+            "Not responding",
+            "Input dispatching timed out (5001ms)",
+            "Process: com.example.mail\nSubject: Input dispatching timed out (5001ms)",
+        ),
+        _crash_log_sample(),
+    ]
+
+
+def _crash_log_sample():
+    from zlog.core.crash_reports import CrashReport
+
+    lines = "\n".join(
+        f"12-30 10:11:12.{n:03}  4242  4242 E AndroidRuntime: {text}"
+        for n, text in enumerate(("FATAL EXCEPTION: main", "a.b: Cart is empty", "\tat a.a.a(S:1)"))
+    )
+    return CrashReport("log", "", "", "Crash log", "Recent crash lines from every app", lines)
+
+
+def _crash_dialog(window: MainWindow, source, app_filter: str = "", settle: bool = True):
+    from zlog.core.proguard import parse_mapping
+    from zlog.ui.crash_reports_dialog import CrashReportsDialog
+
+    window._symbolicator.mapping = parse_mapping(CRASH_MAPPING)
+    frame = ("libnative.so", "0000000000001a2b")
+    window._report_symbols.native_cache("arm64-v8a")[frame] = "crash_handler+32"
+    dialog = CrashReportsDialog(
+        source,
+        window._report_symbols,
+        window.redact_action.isChecked,
+        lambda _text, _abi: None,
+        window._make_log_font(),
+        app_filter,
+        window,
+    )
+    dialog.show()
+    while settle and dialog._job is not None:
+        QApplication.processEvents()
+    return dialog
+
+
+def _shot_crash_dialog(window: MainWindow, dialog, name: str) -> None:
+    for theme in ("Light", "Dark"):
+        window.apply_theme(theme)
+        _shot(dialog, f"{name}-{theme.lower()}")
+    dialog.close()
+
+
+def scenario_crash_reports(window: MainWindow) -> None:
+    dialog = _crash_dialog(window, _StandInCrashSource(_crash_samples()))
+    _shot_crash_dialog(window, dialog, "crash-reports")
+
+
+def scenario_crash_reports_native(window: MainWindow) -> None:
+    dialog = _crash_dialog(window, _StandInCrashSource(_crash_samples()))
+    dialog.table.selectRow(1)
+    _shot_crash_dialog(window, dialog, "crash-reports-native")
+
+
+def scenario_crash_reports_loading(window: MainWindow) -> None:
+    dialog = _crash_dialog(window, _StandInCrashSource(held=True), settle=False)
+    _shot_crash_dialog(window, dialog, "crash-reports-loading")
+
+
+def scenario_crash_reports_empty(window: MainWindow) -> None:
+    _shot_crash_dialog(window, _crash_dialog(window, _StandInCrashSource()), "crash-reports-empty")
+
+
+def scenario_crash_reports_error(window: MainWindow) -> None:
+    error = (
+        "The phone hasn't allowed this PC. Unlock it, accept the USB debugging prompt, "
+        "then press Refresh."
+    )
+    dialog = _crash_dialog(window, _StandInCrashSource(error=error))
+    _shot_crash_dialog(window, dialog, "crash-reports-error")
+
+
+def scenario_crash_reports_partial(window: MainWindow) -> None:
+    notice = "The phone refused to share its saved crash reports, so only the crash log is shown."
+    dialog = _crash_dialog(window, _StandInCrashSource([_crash_log_sample()], notice))
+    _shot_crash_dialog(window, dialog, "crash-reports-partial")
+
+
+def scenario_crash_reports_no_match(window: MainWindow) -> None:
+    source = _StandInCrashSource(_crash_samples()[:3])
+    _shot_crash_dialog(window, _crash_dialog(window, source, "zzz"), "crash-reports-no-match")
+
+
+def scenario_crash_reports_long(window: MainWindow) -> None:
+    from zlog.core.crash_reports import CrashReport
+
+    app = "com.example." + "averylongpackagename" * 10
+    reason = "java.lang.IllegalStateException: " + "a very long reason " * 12
+    arabic = "java.lang.Error: سلة التسوق فارغة"
+    vietnamese = "java.lang.Error: Giỏ hàng của bạn đang trống"
+    reports = [
+        CrashReport(
+            "1",
+            "2026-12-30 10:11:12",
+            app,
+            "Crash",
+            reason,
+            f"Process: {app}\n\n{reason}\n{arabic}\n{vietnamese}\n購物車是空的",
+        ),
+        CrashReport("2", "2026-12-30 10:11:11", "com.example.arabic", "Crash", arabic, arabic),
+        CrashReport("3", "2026-12-30 10:11:10", "com.example.viet", "Crash", vietnamese, "x"),
+    ]
+    notice = "This notice is about forty percent longer than the ones zLog shows today. " * 3
+    dialog = _crash_dialog(window, _StandInCrashSource(reports, notice.strip()))
+    _shot_crash_dialog(window, dialog, "crash-reports-long")
+
+
+def scenario_crash_reports_saved(window: MainWindow) -> None:
+    from PySide6.QtWidgets import QFileDialog
+
+    dialog = _crash_dialog(window, _StandInCrashSource(_crash_samples()))
+    with tempfile.TemporaryDirectory(prefix="zlog-driver-") as folder:
+        QFileDialog.getSaveFileName = lambda _parent, _title, name, _kinds: (
+            os.path.join(folder, name),
+            "",
+        )
+        dialog.save()
+    _shot_crash_dialog(window, dialog, "crash-reports-saved")
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
     "header-idle": scenario_header_idle,
     "header-streaming": scenario_header_streaming,
     "symbols-popup": scenario_symbols_popup,
+    "crash-reports": scenario_crash_reports,
+    "crash-reports-native": scenario_crash_reports_native,
+    "crash-reports-loading": scenario_crash_reports_loading,
+    "crash-reports-empty": scenario_crash_reports_empty,
+    "crash-reports-error": scenario_crash_reports_error,
+    "crash-reports-partial": scenario_crash_reports_partial,
+    "crash-reports-no-match": scenario_crash_reports_no_match,
+    "crash-reports-long": scenario_crash_reports_long,
+    "crash-reports-saved": scenario_crash_reports_saved,
     "first-run": scenario_first_run,
     "no-adb": scenario_no_adb,
     "dark-fields": scenario_dark_fields,
