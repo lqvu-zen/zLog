@@ -4,7 +4,10 @@ See docs/plans/crash-symbolication.md.
 
 from __future__ import annotations
 
+import pytest
+
 from zlog.core.native_trace import NativeFrame, parse_native_frame, rewrite_native_frame
+from zlog.core.symbolicate import Symbolicator
 
 
 def test_parses_an_unresolved_frame_with_offset_placeholder():
@@ -43,3 +46,35 @@ def test_rewrite_on_a_bare_frame_with_no_prior_suffix():
 def test_rewrite_on_a_non_frame_line_is_a_noop():
     line = "not a frame at all"
     assert rewrite_native_frame(line, "x") == line
+
+
+@pytest.mark.parametrize(
+    ("line", "resolved"),
+    [
+        (
+            "    #00 pc 00012345  /data/app/x/libnative.so (BuildId: abcd)",
+            "    #00 pc 00012345  /data/app/x/libnative.so (my_function+32) (BuildId: abcd)",
+        ),
+        (
+            "    #00 pc 00012345  /data/x/base.apk!libnative.so (offset 0x3000) (BuildId: abcd)",
+            "    #00 pc 00012345  /data/x/base.apk!libnative.so (my_function+32) (BuildId: abcd)",
+        ),
+    ],
+)
+def test_resolving_a_frame_keeps_its_build_id(line, resolved):
+    symbolicator = Symbolicator()
+    symbolicator.native_cache[("libnative.so", "00012345")] = "my_function+32"
+    assert parse_native_frame(line) == NativeFrame(lib="libnative.so", offset="00012345")
+    assert symbolicator.apply(line) == resolved
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    ["(abort+164)", "(abort+164) (BuildId: abcd)", "(foo(int)+4) (BuildId: abcd)"],
+)
+def test_a_frame_with_a_symbol_is_left_alone(suffix):
+    line = f"#01 pc 00001a2b  /system/lib64/libc.so {suffix}"
+    symbolicator = Symbolicator()
+    symbolicator.native_cache[("libc.so", "00001a2b")] = "wrong+1"
+    assert parse_native_frame(line) is None
+    assert symbolicator.apply(line) == line

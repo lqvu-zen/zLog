@@ -7,10 +7,12 @@ A tombstone/backtrace frame looks like:
 
     #00 pc 00012345  /data/app/~~xxx/base.apk!libnative.so (offset 0x3000)
     #01 pc 00001a2b  /system/lib64/libc.so (abort+164)
+    #02 pc 00012345  /data/app/~~xxx/lib/arm64/libnative.so (BuildId: abcd)
 
 The second example is already symbolicated (has a `(name+offset)` suffix) —
 nothing to resolve there. Only a frame with a bare `.so` and no trailing
-symbol is a candidate.
+symbol is a candidate. A `(BuildId: ...)` suffix is not a symbol: the third
+example is a candidate too, and keeps its build ID once resolved.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import re
 from dataclasses import dataclass
 
 _FRAME_RE = re.compile(
-    r"^(\s*#\d+\s+pc\s+)([0-9a-fA-F]+)(\s+)(\S*?([\w.\-]+\.so))(\s*)(\(([^)]*)\))?(.*)$"
+    r"^(\s*#\d+\s+pc\s+)([0-9a-fA-F]+)(\s+)(\S*?([\w.\-]+\.so))(?:\s*\((?!BuildId:)([^)]*)\))?(.*)$"
 )
 
 
@@ -36,7 +38,7 @@ def parse_native_frame(message: str) -> NativeFrame | None:
     m = _FRAME_RE.match(message)
     if not m:
         return None
-    offset, lib, paren_body = m.group(2), m.group(5), m.group(8)
+    offset, lib, paren_body = m.group(2), m.group(5), m.group(6)
     if paren_body and not paren_body.lower().startswith("offset"):
         return None  # already has a real symbol
     return NativeFrame(lib=lib, offset=offset)
@@ -49,5 +51,5 @@ def rewrite_native_frame(message: str, symbol: str) -> str:
     m = _FRAME_RE.match(message)
     if not m:
         return message
-    prefix, offset, gap1, lib_field, _lib, gap2, _paren, _body, rest = m.groups()
+    prefix, offset, gap1, lib_field, _lib, _body, rest = m.groups()
     return f"{prefix}{offset}{gap1}{lib_field} ({symbol}){rest}"
