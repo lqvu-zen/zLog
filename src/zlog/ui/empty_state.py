@@ -34,7 +34,12 @@ class EmptyMessage:
 
 
 def empty_message(
-    rows: int, visible: int, tab_state: str, adb_missing: bool, can_capture_pc: bool
+    rows: int,
+    visible: int,
+    tab_state: str,
+    adb_missing: bool,
+    can_capture_pc: bool,
+    has_iphone: bool = False,
 ) -> EmptyMessage | None:
     if rows and visible:
         return None
@@ -44,7 +49,7 @@ def empty_message(
         return EmptyMessage("Capturing. New lines will appear here.")
     if tab_state == DISCONNECTED:
         return EmptyMessage("Device disconnected. Waiting for it to come back.")
-    if adb_missing:
+    if adb_missing and not has_iphone:
         capture = (CAPTURE_PC,) if can_capture_pc else ()
         return EmptyMessage("adb not found.", (GET_ADB, *capture, OPEN_LOG))
     return EmptyMessage(

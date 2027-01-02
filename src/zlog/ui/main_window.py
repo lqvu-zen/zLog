@@ -80,7 +80,9 @@ from zlog.core.crash_reports import ReportSymbols
 from zlog.core.density import DEFAULT_DENSITY, DENSITY_NAMES, density_pad
 from zlog.core.devices import (
     Device,
+    is_adb_source,
     is_connect_ok,
+    is_ios_source,
     is_local_source,
     is_serial_streamable,
     local_device,
@@ -147,6 +149,13 @@ from zlog.ui.empty_state import empty_message
 from zlog.ui.file_explorer import FileExplorer, stop_file_jobs
 from zlog.ui.file_loader import FileLoader
 from zlog.ui.highlight_rules_dialog import HighlightRulesDialog
+from zlog.ui.ios_devices import (
+    IphoneFlow,
+    WindowHooks,
+    forget_iphone_names,
+    ios_tool_folder,
+    streams_iphone,
+)
 from zlog.ui.ios_setup_dialog import IosSetupDialog, stop_ios_jobs
 from zlog.ui.log_format_dialog import LogFormatDialog
 from zlog.ui.log_model import FOLD_ROLE
@@ -209,6 +218,7 @@ class MainWindow(QMainWindow):
         self._adb_path_setting = ""  # explicit adb path ("" = use "adb" from PATH)
         self._adb_missing_reported = False  # only nag about missing adb once, not every refresh
         self._adb_missing = False
+        self._adb_failed = False
         self._adb_setup_asked = False  # offer the fetch-adb prompt at most once (see bundle-adb.md)
         self._adb_fetcher = None  # the in-flight AdbFetcher, if any
         self._query_package = ""  # effective proc: value last mirrored into the package box
@@ -305,6 +315,7 @@ class MainWindow(QMainWindow):
         # docs/plans/bundle-adb.md).
         self.refresh_devices(user_initiated=False)
         self._load_and_apply_settings()
+        self.iphones.look(self._adb_failed)
         self._update_placeholder()
         self._refresh_save_update_button()  # initial Save/Update label from restored state
         self._maybe_reopen_last()
@@ -373,10 +384,7 @@ class MainWindow(QMainWindow):
             return
         i = self._sessions.index(sess)
         state = self._tab_state(sess)
-        # Resolve through Device.label so a local pseudo-serial (e.g. the
-        # This-PC sentinel) reads as "This PC (debug output)" instead of its
-        # raw internal id — a real device's serial is already its own label.
-        source = Device(sess.serial, "device").label if sess.serial else ""
+        source = self.devctl.source_name(sess.serial)
         if sess.reader is not None or sess.want_stream:
             # A live/reconnecting tab is named by its source, not a stale file.
             name = sess.stream_label or source or "Device"
@@ -470,7 +478,7 @@ class MainWindow(QMainWindow):
     def _confirm_close_streaming(self, sess) -> bool:
         """Ask before closing a tab that's still capturing. Isolated so tests can
         answer it without a modal dialog."""
-        name = sess.stream_label or sess.serial or "this tab"
+        name = sess.stream_label or self.devctl.source_name(sess.serial) or "this tab"
         reply = QMessageBox.question(
             self,
             "Stop capturing?",
@@ -592,6 +600,25 @@ class MainWindow(QMainWindow):
         self.to_latest_btn.clicked.connect(self._jump_to_latest)
         self.table.verticalScrollBar().valueChanged.connect(self._maybe_resume_follow_on_scroll)
         self.device_box.currentIndexChanged.connect(self._update_start_enabled)
+        self.device_box.currentTextChanged.connect(self.device_box.setToolTip)
+        self.device_box.activated.connect(
+            lambda _index: self.devctl.remember(self.device_box.currentData())
+        )
+        self.iphones = IphoneFlow(
+            self.devctl,
+            self.capture,
+            self.statusBar(),
+            WindowHooks(
+                folder=lambda: ios_tool_folder(self._ios_tool_dir, self._adb_data_dir()),
+                sessions=lambda: self._sessions,
+                is_active=lambda sess: sess is self._active,
+                can_refresh=self.refresh_btn.isEnabled,
+                fill_picker=self._fill_device_box,
+                on_started=self._on_iphone_started,
+                on_stopped=self._on_iphone_stopped,
+            ),
+            parent=self,
+        )
         self.stream_btn.clicked.connect(self._on_stream_clicked)
         self.clear_btn.clicked.connect(self._clear_active_view)
         self.clear_device_btn.clicked.connect(self._clear_device_buffer)
@@ -709,6 +736,11 @@ class MainWindow(QMainWindow):
         return None
 
     def refresh_devices(self, *, user_initiated: bool = True) -> None:
+        self._refresh_adb_devices(user_initiated)
+        if user_initiated:
+            self.iphones.look(self._adb_failed)
+
+    def _refresh_adb_devices(self, user_initiated: bool) -> None:
         missing_msg = "adb not found — install Android platform-tools and add it to PATH."
         devices = self._run_adb(
             lambda: list_devices(self._adb_path()),
@@ -721,6 +753,7 @@ class MainWindow(QMainWindow):
         if devices is None:
             return
         self._adb_missing_reported = False  # adb works again; re-arm the one-shot notice
+        self._adb_failed = False
         self._set_adb_missing(False)
         self._populate_devices(devices)
 
@@ -762,25 +795,27 @@ class MainWindow(QMainWindow):
         if is_supported():
             devices = [*devices, local_device()]
         self.devctl.set_devices(devices)
+        self._fill_device_box()
+        self.statusBar().showMessage(self.devctl.summary)
+
+    def _fill_device_box(self, keep_choice: bool = False) -> None:
+        devices = self.devctl.devices
+        keep = self.device_box.currentData() if keep_choice else None
         self.device_box.clear()
         if not devices:
             self.device_box.addItem("No devices", None)
-            self.device_box.setEnabled(False)
-            self._update_start_enabled()
-            self.statusBar().showMessage("Connect a device and press Refresh (USB debugging on).")
-            return
-        self.device_box.setEnabled(True)
-        for dev in devices:
+        for i, dev in enumerate(devices):
             # Only streamable devices carry a serial as item data; others are
             # shown but can't be selected for streaming.
             self.device_box.addItem(dev.label, dev.serial if dev.streamable else None)
-        chosen = self.devctl.choose_index()  # prefers the last-used device
+            self.device_box.setItemData(i, dev.label, Qt.ToolTipRole)
+        self.device_box.setEnabled(bool(devices))
+        chosen = self.devctl.pick(keep)
         if chosen >= 0:
             self.device_box.setCurrentIndex(chosen)
-            self.devctl.remember(self.device_box.itemData(chosen))
         self._update_start_enabled()
-        real = sum(1 for d in devices if not d.is_local)  # "This PC" isn't a device
-        self.statusBar().showMessage(f"{real} device(s) found.")
+        self._update_placeholder()
+        self._refresh_tab_labels()
 
     def _on_device_list_failed(
         self, msg: str, *, missing: bool, user_initiated: bool = True
@@ -794,6 +829,7 @@ class MainWindow(QMainWindow):
         announce = not (missing and self._adb_missing_reported)
         if missing:
             self._adb_missing_reported = True
+        self._adb_failed = not missing
         self._populate_devices([])  # picker settles before any dialog goes modal over it
         self._set_adb_missing(missing)
         if missing and user_initiated:  # never the adb-setup prompt at cold start
@@ -820,6 +856,10 @@ class MainWindow(QMainWindow):
             return self.reader.serial
         return self.device_box.currentData()
 
+    def _adb_serial(self) -> str | None:
+        serial = self._current_serial()
+        return serial if is_adb_source(serial) and not streams_iphone(self._active) else None
+
     def _update_start_enabled(self) -> None:
         streaming = self._tab_state(self._active) != IDLE or self.capture.has_extras(self._active)
         streamable = bool(self.devctl.devices) and self.device_box.currentData() is not None
@@ -831,12 +871,14 @@ class MainWindow(QMainWindow):
         """Grey out the actions that only mean something for a real device, so
         picking "This PC" can't invoke adb. (The package box stays enabled — it
         filters the log by process name, which works for debug output too.)"""
-        adb = not is_local_source(self.device_box.currentData())
+        picked = self.devctl.serial_at(self.device_box.currentIndex())
+        adb = is_adb_source(picked) and not streams_iphone(self._active)
         self.clear_device_btn.setEnabled(adb)
         self.connect_btn.setEnabled(adb)
         self.dumpsys_act.setEnabled(adb)
         self.crash_reports_act.setEnabled(adb)
         self.device_files_act.setEnabled(adb)
+        self.clear_buffer_act.setEnabled(adb)
 
     def _update_package_enabled(self) -> None:
         # The App selector is log-driven (proc: filter) plus, on Windows, the
@@ -1749,7 +1791,7 @@ class MainWindow(QMainWindow):
 
     def _capture_dumpsys(self) -> None:
         """Save a one-shot `adb shell dumpsys` snapshot for the current device."""
-        serial = self._current_serial()
+        serial = self._adb_serial()
         if serial is None:
             self.statusBar().showMessage("Select a device first to capture dumpsys.")
             return
@@ -1787,8 +1829,8 @@ class MainWindow(QMainWindow):
     def _show_crash_reports(self) -> None:
         from zlog.core.procinfo import strip_marker
 
-        serial = self._current_serial() or self.device_box.currentData()
-        if not serial or is_local_source(serial):
+        serial = self._adb_serial() or self.device_box.currentData()
+        if not serial or not is_adb_source(serial):
             self.statusBar().showMessage("Select a device first to read its crash reports.")
             return
         if self._crash_dialog is not None:
@@ -1821,8 +1863,8 @@ class MainWindow(QMainWindow):
     def _show_device_files(self) -> None:
         from zlog.core.procinfo import strip_marker
 
-        serial = self._current_serial() or self.device_box.currentData()
-        if not serial or is_local_source(serial):
+        serial = self._adb_serial() or self.device_box.currentData()
+        if not serial or not is_adb_source(serial):
             self.statusBar().showMessage("Select a device first to browse its files.")
             return
         explorer = self._file_explorer
@@ -2358,14 +2400,17 @@ class MainWindow(QMainWindow):
         adb_path_changed = v["adb_path"] != self._adb_path_setting
         self._adb_path_setting = v["adb_path"]
         self._addr2line_path = v["addr2line_path"]
+        ios_tool_changed = v["ios_tool_dir"] != self._ios_tool_dir
         self._ios_tool_dir = v["ios_tool_dir"]
         self._save_settings()
         if adb_path_changed and self.refresh_btn.isEnabled():
             self.refresh_devices(user_initiated=False)
+        if ios_tool_changed and self.refresh_btn.isEnabled():
+            self.iphones.look(self._adb_failed)
 
     def _clear_device_buffer(self) -> None:
         """Wipe the device's on-device logcat ring buffer (adb logcat -c)."""
-        serial = self._current_serial()
+        serial = self._adb_serial()
         if serial is None:
             self.statusBar().showMessage("Select a device first.")
             return
@@ -2456,6 +2501,7 @@ class MainWindow(QMainWindow):
                 STREAMING if merging else self._tab_state(self._active),
                 self._adb_missing,
                 is_supported(),
+                has_iphone=bool(self.devctl.iphones),
             )
         )
 
@@ -3495,7 +3541,7 @@ class MainWindow(QMainWindow):
             ),
             (
                 "last_device",
-                lambda: self.device_box.currentData() or self.devctl.preferred_serial or "",
+                lambda: self.devctl.serial_to_save(self.device_box.currentData()),
                 set_last_device,
             ),
             ("filter_presets", lambda: self._presets, set_filter_presets),
@@ -3608,20 +3654,40 @@ class MainWindow(QMainWindow):
     def start(self) -> None:
         if self.reader and self.reader.isRunning():
             return
+        serial = self.device_box.currentData()
+        self.devctl.remember(serial)
         # A local pseudo-source ("This PC") shares the picker and this button but
         # is captured by its own reader — never handed to adb.
-        if is_local_source(self.device_box.currentData()):
+        if is_local_source(serial):
+            if self._tab_is_reusable(self._active):
+                forget_iphone_names(self._active)
             self.capture_debug_output()
             return
         if self.clear_on_start_action.isChecked():
             self.model.clear()
+        forget_iphone_names(self._active)
         self._want_stream = True
         self._last_time = ""
-        self._reconnect_serial = self.device_box.currentData()
+        self._reconnect_serial = serial
+        if is_ios_source(serial):
+            self.iphones.start(self._active)
+            return
         _log.info("Start requested (device=%r)", self._reconnect_serial or "default")
         self._start_reader(self._reconnect_serial)
         if self.process_action.isChecked():
             self._refresh_process_map()
+
+    def _on_iphone_started(self, sess) -> None:
+        self._set_tab_label(sess)
+        if sess is self._active:
+            self._set_streaming_controls()
+            self._update_adb_only_controls()
+
+    def _on_iphone_stopped(self, sess) -> None:
+        if sess is self._active:
+            self._show_stopped(sess)
+        else:
+            self._set_tab_label(sess)
 
     def _start_reader(self, serial, since_time=None, sess=None) -> None:
         sess = sess if sess is not None else self._active
@@ -3657,7 +3723,9 @@ class MainWindow(QMainWindow):
         # Real, online devices only: "This PC" isn't an adb device, and
         # `d.streamable` is the per-device check (is_serial_streamable answers a
         # different question — whether a *named* serial is back — and needs the list).
-        serials = [d.serial for d in self.devctl.devices if d.streamable and not d.is_local]
+        serials = [
+            d.serial for d in self.devctl.devices if d.streamable and is_adb_source(d.serial)
+        ]
         if len(serials) < 2:
             self.statusBar().showMessage("Merged view needs at least two connected devices.")
             return
@@ -4004,10 +4072,12 @@ class MainWindow(QMainWindow):
         self.device_box.setEnabled(bool(self.devctl.devices))
         self.pause_btn.setEnabled(False)
         self.pause_btn.setText("Pause")
+        self.iphones.show_held()
         self._update_start_enabled()
         self._set_tab_label(sess)
         self._update_placeholder()
-        _log.info("Stopped stream (device=%r)", sess.serial or "default")
+        device = "iPhone" if is_ios_source(sess.serial) else f"device={sess.serial or 'default'!r}"
+        _log.info("Stopped stream (%s)", device)
         self.statusBar().showMessage("Stopped.")
 
     def _on_stream_clicked(self) -> None:
@@ -4043,7 +4113,7 @@ class MainWindow(QMainWindow):
     def _refresh_process_map(self) -> None:
         """One-shot `adb shell ps` snapshot for the active device, merged into the
         model so already-running processes get named (new ones come from the log)."""
-        serial = self._current_serial()
+        serial = self._adb_serial()
         if serial is None:
             return
         names = self._run_adb(
@@ -4157,7 +4227,7 @@ class MainWindow(QMainWindow):
         resolution order. A `getprop` call per resolution batch is fine
         (matches how list_devices/clear_logcat already run adb synchronously
         on the UI thread), but not once per line."""
-        serial = self._current_serial()
+        serial = self._adb_serial()
         if not serial:
             return None
         if self._device_abi_cache is not None and self._device_abi_cache[0] == serial:
@@ -4227,6 +4297,7 @@ class MainWindow(QMainWindow):
         # come back and resume from the last timestamp (auto-reconnect).
         if not sess.want_stream:
             return
+        self.iphones.on_stream_ended(sess)
         sess.reader = None
         self._set_tab_label(sess)
         if sess is self._active:
@@ -4238,6 +4309,8 @@ class MainWindow(QMainWindow):
         sess = sess if sess is not None else self._active
         if not sess.want_stream:
             sess.reconnect_timer.stop()
+            return
+        if self.iphones.reconnect(sess):
             return
         try:
             devices = list_devices(self._adb_path())
@@ -4274,7 +4347,12 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self._save_settings()
+        self.iphones.close()
         self.stop()
+        for sess in self._sessions:
+            sess.want_stream = False
+            sess.reconnect_timer.stop()
+            self.capture.detach_primary(sess)
         if self._crash_dialog is not None:
             self._crash_dialog.close()
         if self._file_explorer is not None:

@@ -112,3 +112,107 @@ def test_track_adds_new_pids_for_filtered_package():
 def test_track_noop_without_filter():
     c = DeviceController()
     assert c.track([_proc_start("200", "com.example")]) == []
+
+
+def _phone(udid="AA", state="device", name="Lan"):
+    return Device(f"ios:{udid}", state, name)
+
+
+def _chosen(controller):
+    return controller.devices[controller.choose_index()].serial
+
+
+def test_iphones_come_after_android_and_before_this_pc():
+    c = DeviceController()
+    c.set_iphones([_phone()])
+    c.set_devices([_dev("AAA"), _dev("local:dbwin")])
+    assert [d.serial for d in c.devices] == ["AAA", "ios:AA", "local:dbwin"]
+    assert c.iphones == [_phone()]
+
+
+def test_the_first_iphone_listing_does_not_take_the_selection():
+    c = DeviceController()
+    c.preferred_serial = "AAA"
+    c.set_devices([_dev("AAA")])
+    c.set_iphones([_phone()])
+    assert _chosen(c) == "AAA"
+
+
+def test_refreshing_the_same_iphones_keeps_the_pick():
+    c = DeviceController()
+    c.set_devices([_dev("AAA")])
+    c.set_iphones([_phone()])
+    c.remember("AAA")
+    for _ in range(2):
+        c.set_devices([_dev("AAA")])
+        assert _chosen(c) == "AAA"
+        c.set_iphones([_phone()])
+        assert _chosen(c) == "AAA"
+
+
+def test_an_iphone_that_arrives_or_becomes_trusted_is_selected():
+    c = DeviceController()
+    c.preferred_serial = "AAA"
+    c.set_devices([_dev("AAA")])
+    c.set_iphones([])
+    c.set_iphones([_phone("AA")])
+    assert _chosen(c) == "ios:AA"
+    c.remember("AAA")
+    c.set_iphones([_phone("AA"), _phone("BB", "unauthorized")])
+    assert _chosen(c) == "AAA"
+    c.set_iphones([_phone("AA"), _phone("BB")])
+    assert _chosen(c) == "ios:BB"
+
+
+def test_a_new_android_device_does_not_override_a_pick_made_while_iphones_were_listed():
+    c = DeviceController()
+    c.set_devices([_dev("AAA")])
+    c.set_iphones([])
+    c.set_devices([_dev("AAA"), _dev("BBB")])
+    assert _chosen(c) == "BBB"
+    c.remember("AAA")
+    c.set_iphones([_phone("CC", "unauthorized")])
+    assert _chosen(c) == "AAA"
+
+
+def test_an_automatic_pick_keeps_an_absent_remembered_iphone():
+    c = DeviceController()
+    c.preferred_serial = "ios:AA"
+    c.set_devices([_dev("AAA")])
+    c.remember_automatic("AAA")
+    assert c.preferred_serial == "ios:AA"
+    c.set_iphones([_phone("AA", "unauthorized")])
+    c.remember_automatic("AAA")
+    assert c.preferred_serial == "ios:AA"
+    c.set_iphones([_phone("AA")])
+    c.remember_automatic("AAA")
+    assert c.preferred_serial == "AAA"
+
+
+def test_a_newly_connected_device_replaces_an_absent_remembered_iphone():
+    c = DeviceController()
+    c.preferred_serial = "ios:AA"
+    c.set_devices([])
+    c.set_devices([_dev("AAA")])
+    c.remember_automatic("AAA")
+    assert c.preferred_serial == "AAA"
+
+
+def test_the_saved_device_is_the_remembered_iphone_until_it_is_back():
+    c = DeviceController()
+    assert c.serial_to_save(None) == ""
+    c.preferred_serial = "ios:AA"
+    assert c.serial_to_save("AAA") == "ios:AA"
+    c.set_iphones([_phone("AA")])
+    assert c.serial_to_save("AAA") == "AAA"
+    assert c.serial_to_save(None) == "ios:AA"
+
+
+def test_an_iphone_keeps_its_name_after_it_leaves():
+    c = DeviceController()
+    c.set_iphones([_phone()])
+    c.set_iphones([])
+    assert c.source_name("ios:AA") == "Lan"
+    assert c.source_name("ios:BB") == "iPhone"
+    assert c.source_name("AAA") == "AAA"
+    assert c.source_name("") == ""

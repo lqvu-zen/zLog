@@ -2,10 +2,36 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
+import threading
+import time
 
 import pytest
 
+from zlog.core.devices import Device
 from zlog.ios import tool
+
+PYTHON = getattr(sys, "_base_executable", None) or sys.executable
+PHONES = """
+import json, sys, time
+
+def fail(msg, err=""):
+    sys.stderr.write(json.dumps({"level": "WARN", "msg": "go-ios agent is not running."}) + "\\n")
+    sys.stderr.write(json.dumps({"level": "ERROR", "msg": msg, "err": err}) + "\\n")
+    sys.exit(1)
+
+def phones(*udids):
+    if sys.argv[1] == "list":
+        print(json.dumps({"deviceList": list(udids)}))
+        sys.exit(0)
+    return sys.argv[2].removeprefix("--udid=")
+
+def named(name):
+    print(json.dumps({"devicename": name}))
+
+NOT_PAIRED = "could not retrieve PairRecord with error: ReadPair failed, is the device paired?"
+
+"""
 
 PROGRAM = os.path.join("tools", "ios.exe")
 WARNING = '{"level":"WARN","msg":"go-ios agent is not running."}'
@@ -49,7 +75,8 @@ def test_log_command_names_the_phone_without_the_prefix():
         ["ostrace", "--udid=abc", "--verbose"],
         ["syslog"],
         ["syslog", "--parse", "--follow"],
-        ["list"],
+        ["list", "--nojson"],
+        ["devicename", "x"],
         ["apps", "--filesharing"],
         ["crash", "rm", "*", "x"],
         ["crash", "ls", "--remove"],
@@ -87,6 +114,8 @@ def test_go_ios_is_never_looked_up_without_a_folder(launches):
 @pytest.mark.parametrize(
     "arguments",
     [
+        ["list"],
+        ["devicename"],
         ["list", "--details"],
         ["syslog", "--parse"],
         ["ostrace"],
@@ -151,3 +180,106 @@ def test_the_last_error_counts_and_may_have_no_cause():
 
 def test_warnings_and_plain_text_are_not_failures():
     assert tool.read_failure([WARNING, TUNNEL_WARNING, "panic: ERROR", "[]", ""]) is None
+
+
+@pytest.fixture
+def children(monkeypatch):
+    started = []
+    launch = subprocess.Popen
+
+    def use(script):
+        def fake(command, **options):
+            child = launch([PYTHON, "-I", "-S", "-c", PHONES + script, *command[1:]], **options)
+            started.append(child)
+            return child
+
+        monkeypatch.setattr(tool.subprocess, "Popen", fake)
+        return started
+
+    yield use
+    for child in started:
+        if child.poll() is None:
+            child.kill()
+            child.wait(20)
+
+
+def test_an_untrusted_phone_does_not_hide_a_ready_one(children):
+    children(
+        "udid = phones('0000-00AA', '0000-00BB')\n"
+        "if udid == '0000-00AA': fail('failed getting values', NOT_PAIRED)\n"
+        "named('iPhone của Lan')\n"
+    )
+    assert tool.list_ios_devices("tools") == [
+        Device("ios:0000-00AA", "unauthorized"),
+        Device("ios:0000-00BB", "device", "iPhone của Lan"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("err", "state"),
+    [
+        ("Lockdown: InvalidHostID", "unauthorized"),
+        ("could not connect to usbmuxd", "offline"),
+    ],
+)
+def test_a_phone_that_gives_no_name_is_untrusted_or_offline(children, err, state):
+    children(f"phones('0000-00AA')\nfail('failed getting values', {err!r})\n")
+    assert tool.list_ios_devices("tools") == [Device("ios:0000-00AA", state)]
+
+
+def test_no_phone_is_an_empty_list_and_asks_no_names(children):
+    started = children("phones()\n")
+    assert tool.list_ios_devices("tools") == []
+    assert len(started) == 1
+
+
+def test_a_phone_listed_twice_is_listed_once_and_a_strange_udid_is_dropped(children):
+    started = children("phones('0000-00AA', '0000-00AA', 'a b', '', 7)\nnamed(' My\\nphone ')\n")
+    assert tool.list_ios_devices("tools") == [Device("ios:0000-00AA", "device", "My phone")]
+    assert len(started) == 2
+
+
+@pytest.mark.parametrize("answer", ["print('panic')", "print('[]')", "print('{}')", "pass"])
+def test_a_list_that_cannot_be_read_says_so(children, answer):
+    children(answer)
+    with pytest.raises(RuntimeError, match="could not read the answer from go-ios"):
+        tool.list_ios_devices("tools")
+
+
+def test_a_failing_list_gives_its_cause(children):
+    children("fail('failed getting device list', 'usbmuxd is not running')")
+    with pytest.raises(RuntimeError, match="device list: usbmuxd is not running"):
+        tool.list_ios_devices("tools")
+
+
+def test_a_list_that_never_answers_is_given_up_and_ended(children, monkeypatch):
+    monkeypatch.setattr(tool, "_LIST_TIMEOUT", 0.5)
+    started = children("time.sleep(60)")
+    with pytest.raises(TimeoutError, match="go-ios did not answer"):
+        tool.list_ios_devices("tools")
+    assert [child.poll() is None for child in started] == [False]
+
+
+def test_a_phone_that_never_answers_does_not_hide_a_ready_one(children, monkeypatch):
+    monkeypatch.setattr(tool, "_LIST_TIMEOUT", 3.0)
+    started = children(
+        "udid = phones('0000-00AA', '0000-00BB')\n"
+        "if udid == '0000-00AA': time.sleep(60)\n"
+        "named('Lan')\n"
+    )
+    assert tool.list_ios_devices("tools") == [
+        Device("ios:0000-00AA", "offline"),
+        Device("ios:0000-00BB", "device", "Lan"),
+    ]
+    assert [child.poll() is None for child in started] == [False, False, False]
+
+
+def test_listing_phones_ends_early_when_told_to_stop(children):
+    started = children("time.sleep(60)")
+    stop = threading.Event()
+    threading.Timer(0.3, stop.set).start()
+    begun = time.monotonic()
+    with pytest.raises(InterruptedError):
+        tool.list_ios_devices("tools", stop)
+    assert time.monotonic() - begun < 4
+    assert [child.poll() is None for child in started] == [False]

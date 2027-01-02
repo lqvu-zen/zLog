@@ -19,6 +19,8 @@ Scenarios:
     first-run       a fresh profile, then the Saved Filters dock empty and filled
     no-adb          adb missing: idle, capturing and disconnected
     dark-fields     fields in every theme, at rest, focused and invalid
+    iphone-streaming  an iPhone: looked for, untrusted, listing failed, without adb,
+                    streaming in Light and Dark, disconnected, with a long name
     header-idle     the header with a device and with none, Light and Dark
     header-streaming  the header streaming, paused and with Follow off
     symbols-popup   the Symbols popup, empty and loaded, and the button's dot
@@ -1377,6 +1379,100 @@ def _ios_setup(window: MainWindow, name: str) -> None:
         _spin_until(lambda: not ios_setup_dialog._live_jobs)
 
 
+IPHONE_SAMPLE = [
+    LogEntry("12-26 21:32:46.314", "73", "5", "I", "SpringBoard", "Showing the lock screen"),
+    LogEntry("12-26 21:32:46.320", "214", "9", "W", "nearbyd", "Session has no peers yet"),
+    LogEntry("12-26 21:32:46.402", "1187", "31", "E", "ExampleShop", "Cart could not be loaded"),
+    LogEntry("12-26 21:32:46.511", "0", "0", "D", "kernel", "AppleBCMWLAN: link quality 82"),
+]
+
+
+class _StubIphoneReader(_StubReader):
+    stream_ended = Signal()
+    process_names = Signal(dict)
+
+    def __init__(self, serial, _tool_dir):
+        super().__init__()
+        self.serial = serial
+
+
+def scenario_iphone_streaming(window: MainWindow) -> None:
+    from zlog.ui import ios_devices
+
+    serial = "ios:00008120-000000000000"
+    ready = Device(serial, "device", "iPhone của Lan")
+    gate = threading.Event()
+    gate.set()
+    answer = [ready]
+
+    def list_phones(_folder, stop):
+        while not gate.wait(0.05):
+            if stop.is_set():
+                raise InterruptedError("cancelled")
+        if answer and isinstance(answer[0], Exception):
+            raise answer[0]
+        return list(answer)
+
+    def look() -> None:
+        window.refresh_devices()
+        _spin_until(lambda: not window.iphones.busy)
+
+    def pick(text) -> None:
+        window.device_box.setCurrentIndex(window.device_box.findText(text))
+
+    ios_devices.list_ios_devices = list_phones
+    ios_devices.IosLogReader = _StubIphoneReader
+    window._ios_tool_dir = "go-ios"
+    ios_devices.has_ios_tool = lambda _folder: True
+    ios_devices.ios_supported = lambda _name: True
+    window._refresh_adb_devices = lambda _user_initiated: window._populate_devices(FAKE_DEVICES[:1])
+
+    gate.clear()
+    window.refresh_devices()
+    _shot(window, "iphone-looking")
+    gate.set()
+    _spin_until(lambda: not window.iphones.busy)
+
+    answer[0] = Device(serial, "unauthorized")
+    look()
+    pick("iPhone (tap Trust on the iPhone)")
+    _shot(window, "iphone-picker-untrusted")
+
+    answer[0] = RuntimeError("usbmuxd is not running")
+    look()
+    _shot(window, "iphone-list-failed")
+
+    answer[0] = ready
+    look()
+    window._set_adb_missing(True)
+    _shot(window, "iphone-no-adb")
+    window._set_adb_missing(False)
+
+    pick("iPhone của Lan (iPhone)")
+    window.start()
+    window.reader.process_names.emit({row.pid: row.tag for row in IPHONE_SAMPLE})
+    window.reader.batch_ready.emit(IPHONE_SAMPLE * 4)
+    for theme in ("Light", "Dark"):
+        window.apply_theme(theme)
+        _shot(window, f"iphone-streaming-{theme.lower()}")
+    window.apply_theme("Light")
+
+    window.model.clear()
+    answer.clear()
+    window.reader.stream_ended.emit()
+    _spin_until(lambda: not window.iphones.busy)
+    window._active.reconnect_timer.stop()
+    _shot(window, "iphone-disconnected")
+    window.stop()
+
+    answer.append(Device(serial, "device", ("Điện thoại của Lan " * 11)[:200].strip()))
+    look()
+    pick(answer[0].label)
+    window.start()
+    _shot(window, "iphone-long-name")
+    window.close()
+
+
 SCENARIOS = {
     "smoke": scenario_smoke,
     "header-idle": scenario_header_idle,
@@ -1406,6 +1502,7 @@ SCENARIOS = {
             "bad-folder",
         )
     },
+    "iphone-streaming": scenario_iphone_streaming,
     "first-run": scenario_first_run,
     "no-adb": scenario_no_adb,
     "dark-fields": scenario_dark_fields,

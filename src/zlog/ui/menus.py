@@ -278,8 +278,8 @@ def build_menus(win) -> None:
     zoom_reset.setShortcut("Ctrl+0")
     zoom_reset.triggered.connect(win._reset_zoom)
 
-    clear_buf_act = view_menu.addAction("Clear device log &buffer")
-    clear_buf_act.triggered.connect(win._clear_device_buffer)
+    win.clear_buffer_act = view_menu.addAction("Clear device log &buffer")
+    win.clear_buffer_act.triggered.connect(win._clear_device_buffer)
 
     help_menu = win.menuBar().addMenu("&Help")
     win.open_log_action = QAction("Open &Log Folder", win)

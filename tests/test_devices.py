@@ -172,3 +172,33 @@ def test_choose_index_remembered_device_still_wins():
 
     devices = [local_device(), Device("a", "device"), Device("b", "device")]
     assert choose_device_index(devices, "b") == 2
+
+
+def test_iphone_labels_never_show_the_serial():
+    def label(state, name=""):
+        return Device("ios:0000-00AA", state, name).label
+
+    assert label("device", "Lan") == "Lan (iPhone)"
+    assert label("device") == "iPhone"
+    assert label("unauthorized") == "iPhone (tap Trust on the iPhone)"
+    assert label("unauthorized", "Lan") == "Lan (tap Trust on the iPhone)"
+    assert label("offline") == "iPhone (offline)"
+
+
+def test_source_name_is_what_a_tab_shows():
+    from zlog.core.devices import local_device
+
+    assert Device("ios:0000-00AA", "device", "Lan").source_name == "Lan"
+    assert Device("ios:0000-00AA", "device").source_name == "iPhone"
+    assert Device("SER1", "offline").source_name == "SER1"
+    assert local_device().source_name == "This PC (debug output)"
+
+
+def test_only_a_serial_that_is_neither_local_nor_an_iphone_goes_to_adb():
+    from zlog.core.devices import is_adb_source
+
+    assert is_adb_source("emulator-5554") is True
+    assert is_adb_source(None) is True
+    assert is_adb_source("") is True
+    assert is_adb_source("local:dbwin") is False
+    assert is_adb_source("ios:0000-00AA") is False

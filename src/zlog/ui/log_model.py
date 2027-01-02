@@ -381,7 +381,7 @@ class LogTableModel(QAbstractTableModel):
         for pid, name in dict(mapping).items():
             if name and self._pid_names.get(str(pid)) != str(name):
                 self._pid_names[str(pid)] = str(name)
-                changed = True
+                changed = changed or str(pid) in self._pids
         if changed and self._rows:
             top = self.index(0, 0)
             bottom = self.index(len(self._rows) - 1, len(COLUMNS) - 1)

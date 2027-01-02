@@ -1,24 +1,49 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
 import subprocess
+import threading
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from zlog.core.devices import IOS_PREFIX
+from zlog.core.applog import get_logger
+from zlog.core.devices import IOS_PREFIX, Device
 from zlog.core.iostool import IOS_PROGRAM
 
-_UDID_FLAG = re.compile(r"--udid=[A-Za-z0-9-]+")
+_log = get_logger()
+
+_UDID = re.compile(r"[A-Za-z0-9-]+")
+_UDID_FLAG = re.compile(f"--udid={_UDID.pattern}")
 _DROP_MESSAGE = "failed reading os_trace entry"
 _DROP_CAUSE = "failed to read"
+_UNTRUSTED_CAUSES = ("PairRecord", "InvalidHostID")
+_LIST_TIMEOUT = 5.0
+_COLLECT_POLL = 0.05
+_KILL_TIMEOUT = 2.0
 
 
 @dataclass(frozen=True)
 class Failure:
     message: str
     dropped: bool
+
+
+@dataclass(frozen=True)
+class _Answer:
+    code: int
+    output: str
+    errors: str
+
+    @property
+    def problem(self) -> str:
+        failure = read_failure(self.errors.splitlines())
+        if failure:
+            return failure.message
+        return f"go-ios stopped with exit code {self.code}."
 
 
 def log_command(tool_dir: str, serial: str) -> list[str]:
@@ -59,11 +84,96 @@ def read_failure(lines: Iterable[str]) -> Failure | None:
     return failure
 
 
+def list_ios_devices(tool_dir: str, stop: threading.Event | None = None) -> list[Device]:
+    program = os.path.join(tool_dir, IOS_PROGRAM)
+    deadline = time.monotonic() + _LIST_TIMEOUT
+    stop = stop or threading.Event()
+    [listing] = _collect([[program, "list"]], deadline, stop)
+    if listing is None:
+        raise TimeoutError(f"go-ios did not answer within {_LIST_TIMEOUT:.0f} seconds.")
+    if listing.code != 0:
+        raise RuntimeError(listing.problem)
+    udids = _read_udids(listing.output)
+    names = _collect([[program, "devicename", f"--udid={udid}"] for udid in udids], deadline, stop)
+    return [_phone(udid, answer) for udid, answer in zip(udids, names, strict=True)]
+
+
+def _collect(
+    commands: list[list[str]], deadline: float, stop: threading.Event
+) -> list[_Answer | None]:
+    processes: list[subprocess.Popen[str]] = []
+    answers: list[_Answer | None] = [None] * len(commands)
+    try:
+        for command in commands:
+            processes.append(start(command))
+        waiting = dict(enumerate(processes))
+        while waiting:
+            expired = time.monotonic() >= deadline
+            for index, process in list(waiting.items()):
+                if stop.is_set():
+                    raise InterruptedError("cancelled")
+                try:
+                    output, errors = process.communicate(timeout=_COLLECT_POLL)
+                except subprocess.TimeoutExpired:
+                    continue
+                answers[index] = _Answer(process.returncode, output, errors)
+                del waiting[index]
+            if expired:
+                break
+    finally:
+        for process in processes:
+            _end(process)
+    return answers
+
+
+def _end(process: subprocess.Popen[str]) -> None:
+    if process.poll() is None:
+        process.kill()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.communicate(timeout=_KILL_TIMEOUT)
+
+
+def _read_udids(output: str) -> list[str]:
+    try:
+        found = json.loads(output)["deviceList"] or []
+    except ValueError, KeyError, TypeError:
+        found = None
+    if not isinstance(found, list):
+        _log.error("go-ios list gave %r", output[:200])
+        raise RuntimeError("zLog could not read the answer from go-ios.")
+    valid = [udid for udid in found if isinstance(udid, str) and _UDID.fullmatch(udid)]
+    return list(dict.fromkeys(valid))
+
+
+def _phone(udid: str, answer: _Answer | None) -> Device:
+    serial = IOS_PREFIX + udid
+    if answer is None:
+        _log.warning("An iPhone did not give its name in time")
+        return Device(serial, "offline")
+    if answer.code == 0:
+        return Device(serial, "device", _read_name(answer.output))
+    problem = answer.problem
+    if any(cause in problem for cause in _UNTRUSTED_CAUSES):
+        return Device(serial, "unauthorized")
+    _log.warning("An iPhone did not give its name: %s", problem)
+    return Device(serial, "offline")
+
+
+def _read_name(output: str) -> str:
+    try:
+        name = json.loads(output)["devicename"]
+    except ValueError, KeyError, TypeError:
+        return ""
+    return " ".join(name.split()) if isinstance(name, str) else ""
+
+
 def _is_allowed(arguments: list[str]) -> bool:
     if arguments and _UDID_FLAG.fullmatch(arguments[-1]):
         arguments = arguments[:-1]
     match arguments:
-        case ["list", "--details"] | ["syslog", "--parse"] | ["ostrace"] | ["apps"]:
+        case ["list"] | ["devicename"] | ["list", "--details"]:
+            return True
+        case ["syslog", "--parse"] | ["ostrace"] | ["apps"]:
             return True
         case ["crash", "ls"]:
             return True

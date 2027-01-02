@@ -24,12 +24,17 @@ def is_ios_source(serial: str | None) -> bool:
     return bool(serial) and str(serial).startswith(IOS_PREFIX)
 
 
+def is_adb_source(serial: str | None) -> bool:
+    return not is_local_source(serial) and not is_ios_source(serial)
+
+
 @dataclass(frozen=True, slots=True)
 class Device:
     """One entry from `adb devices`, or a local pseudo-source (see LOCAL_DBWIN)."""
 
     serial: str
     state: str  # "device" (ready), "offline", "unauthorized", ...
+    name: str = ""
 
     @property
     def streamable(self) -> bool:
@@ -41,11 +46,32 @@ class Device:
         return is_local_source(self.serial)
 
     @property
-    def label(self) -> str:
-        """What to show in the picker."""
+    def is_ios(self) -> bool:
+        return is_ios_source(self.serial)
+
+    @property
+    def source_name(self) -> str:
+        if self.is_ios:
+            return self.name or "iPhone"
         if self.is_local:
             return _LOCAL_LABELS.get(self.serial, self.serial)
+        return self.serial
+
+    @property
+    def label(self) -> str:
+        """What to show in the picker."""
+        if self.is_ios:
+            return self._ios_label()
+        if self.is_local:
+            return self.source_name
         return self.serial if self.streamable else f"{self.serial} ({self.state})"
+
+    def _ios_label(self) -> str:
+        if self.streamable:
+            return f"{self.name} (iPhone)" if self.name else "iPhone"
+        if self.state == "unauthorized":
+            return f"{self.source_name} (tap Trust on the iPhone)"
+        return f"{self.source_name} ({self.state})"
 
 
 def local_device() -> Device:

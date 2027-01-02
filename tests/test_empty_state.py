@@ -93,6 +93,16 @@ def test_visible_rows_hide_the_message():
     assert empty_message(3, 1, IDLE, True, True) is None
 
 
+@pytest.mark.parametrize(
+    ("state", "text"),
+    [(IDLE, NO_LOGS), (DISCONNECTED, "Device disconnected. Waiting for it to come back.")],
+)
+def test_a_listed_iphone_hides_that_adb_is_missing(state, text):
+    message = empty_message(0, 0, state, True, True, has_iphone=True)
+
+    assert (message.text, message.actions) == (text, ())
+
+
 def test_each_link_calls_its_flow(window, calls):
     _lose_adb(window)
 
