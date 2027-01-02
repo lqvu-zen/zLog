@@ -122,6 +122,16 @@ def test_is_local_source():
     assert is_local_source(None) is False
 
 
+def test_is_ios_source():
+    from zlog.core.devices import is_ios_source
+
+    assert is_ios_source("ios:abc") is True
+    assert is_ios_source("local:dbwin") is False
+    assert is_ios_source("emulator-5554") is False
+    assert is_ios_source("") is False
+    assert is_ios_source(None) is False
+
+
 def test_local_device_label_and_flags():
     from zlog.core.devices import local_device
 

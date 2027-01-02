@@ -33,6 +33,7 @@ zLog/
 │       ├── adb/
 │       │   ├── reader.py     # background QThread running `adb logcat`
 │       │   └── devices.py    # `adb devices` parsing, connect-over-Wi-Fi
+│       ├── ios/              # iPhone log source, runs go-ios (not in the window yet)
 │       ├── winlog/           # Windows-only sources, lazily imported
 │       │   ├── dbwin_reader.py   # OutputDebugString capture (QThread)
 │       │   ├── evtlog_reader.py  # Event Log subscription (QThread)

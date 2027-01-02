@@ -72,6 +72,7 @@ Ruff is configured with `line-length = 100` and rules `E, F, I, UP, B`.
 | Windows `OutputDebugString` (DBWIN) parse | `src/zlog/core/dbwin.py` |
 | Windows debug-output capture thread (`DebugOutputReader`) | `src/zlog/winlog/dbwin_reader.py` |
 | launch an app + capture its console (`LaunchReader`) | `src/zlog/winlog/launcher.py` |
+| iPhone log source: go-ios calls, `IosLogReader` thread, line parsing | `src/zlog/ios/tool.py`, `src/zlog/ios/reader.py`, `src/zlog/core/ioslog.py` |
 | running-process list + focus-query rewrite | `src/zlog/core/procinfo.py` |
 | tab label composition (state marker, count, elision) | `src/zlog/core/tabtitle.py` |
 | open-tab persistence across launches | `src/zlog/core/tabstate.py` |

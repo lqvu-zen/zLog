@@ -10,6 +10,7 @@ from dataclasses import dataclass
 # sentinel here.
 _LOCAL_PREFIX = "local:"
 LOCAL_DBWIN = f"{_LOCAL_PREFIX}dbwin"  # Windows OutputDebugString capture
+IOS_PREFIX = "ios:"
 
 _LOCAL_LABELS = {LOCAL_DBWIN: "This PC (debug output)"}
 
@@ -17,6 +18,10 @@ _LOCAL_LABELS = {LOCAL_DBWIN: "This PC (debug output)"}
 def is_local_source(serial: str | None) -> bool:
     """True for a pseudo-device handled locally instead of through adb."""
     return bool(serial) and str(serial).startswith(_LOCAL_PREFIX)
+
+
+def is_ios_source(serial: str | None) -> bool:
+    return bool(serial) and str(serial).startswith(IOS_PREFIX)
 
 
 @dataclass(frozen=True, slots=True)

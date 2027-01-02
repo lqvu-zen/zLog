@@ -34,9 +34,9 @@ Every decision below serves one of these.
 ┌───────────────▼───────────────┐  ┌────────▼───────────────┐
 │  adb/    AdbReader (QThread)    │  │  winlog/  DebugOutputReader,│  Qt threading +
 │          subprocess: adb logcat │  │           EventLogReader,   │  ctypes/pywin32,
-└───────────────┬───────────────┘  │           LaunchReader,     │  Windows-only
-                │                  │           process/name enum │
-                │                  └────────┬───────────────┘
+│  net/    NetworkReader: TCP     │  │           LaunchReader,     │  Windows-only
+│  ios/    IosLogReader: go-ios   │  │           process/name enum │
+└───────────────┬───────────────┘  └────────┬───────────────┘
                 │ depends on                │ depends on
 ┌───────────────▼───────────────────────────▼───────────────┐
 │  core/      LogEntry, parse_line, LEVEL_RANK, query, settings,│  pure Python, NO Qt
@@ -44,9 +44,9 @@ Every decision below serves one of these.
 └──────────────────────────────────────────────────────────┘
 ```
 
-**Dependency direction is strictly one-way: `ui` → `{adb, winlog}` → `core`.** A
-lower layer never imports a higher one, and `adb`/`winlog` never import each other
-— they're peers, both data sources, both consumed only by `ui`. This is the rule
+**Dependency direction is strictly one-way: `ui` → `{adb, winlog, net, ios}` → `core`.**
+A lower layer never imports a higher one, and `adb`/`winlog`/`net`/`ios` never import
+each other — they're peers, all data sources, all consumed only by `ui`. This is the rule
 that keeps the system from collapsing into a tangle: `core` knows nothing about
 threads or widgets, so it can be tested in isolation; `adb` and `winlog` know
 nothing about widgets, so streaming logic can be reasoned about without the UI.
@@ -96,6 +96,7 @@ kept current per-change and isn't duplicated here.
 
 Every log source in zLog — `AdbReader`, `DebugOutputReader` (DBWIN),
 `EventLogReader`, `LaunchReader` (a launched app's stdout/stderr + debug output),
+`NetworkReader` (TCP), `IosLogReader` (an iPhone's log through go-ios),
 and `FileFollower` (`ui/file_follower.py`, tail -f) — honors the same contract:
 
 - **It's a `QThread`.** Its `run()` method does the actual I/O (subprocess pipe,
