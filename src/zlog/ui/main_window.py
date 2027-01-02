@@ -1719,7 +1719,7 @@ class MainWindow(QMainWindow):
 
         def walk(menu):
             for act in menu.actions():
-                sub = act.menu()
+                sub = QMenu.menuInAction(act)
                 if sub is not None:
                     walk(sub)
                 elif act.text() and not act.isSeparator():
@@ -1727,8 +1727,9 @@ class MainWindow(QMainWindow):
                     out.append((label, act))
 
         for act in self.menuBar().actions():
-            if act.menu() is not None:
-                walk(act.menu())
+            menu = QMenu.menuInAction(act)
+            if menu is not None:
+                walk(menu)
         # Preference toggles live in the Settings dialog (not a menu) but stay
         # reachable from the command palette.
         extra = [

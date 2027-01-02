@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtCore import QEventLoop, QObject, Qt, QTimer, Signal
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
 
 from zlog.core.devices import LOCAL_DBWIN, Device
 from zlog.core.models import LogEntry
@@ -803,3 +803,52 @@ def test_two_refreshes_never_list_at_once(bench):
 
     assert bench.go_ios.most_running == 1
     assert items(window) == ["AAA", "Lan (iPhone)", "This PC (debug output)"]
+
+
+def open_and_close_the_palette(window):
+    deadline = time.monotonic() + TIMEOUT
+    closed = []
+
+    def close():
+        dialog = QApplication.activeModalWidget()
+        if dialog is not None:
+            closed.append(dialog.windowTitle())
+            dialog.reject()
+        elif time.monotonic() < deadline:
+            QTimer.singleShot(5, close)
+
+    QTimer.singleShot(0, close)
+    window._open_command_palette()
+    assert closed == ["Command Palette"]
+
+
+def test_stop_works_after_the_palette(bench):
+    window = bench.launch(phone())
+    stream(window)
+    open_and_close_the_palette(window)
+    window.stream_btn.click()
+
+    assert bench.readers[0].stopped
+    assert status(window) == "Stopped."
+    assert window.refresh_btn.isEnabled()
+    assert window.stream_btn.text() == "Start"
+
+
+def test_refresh_lists_an_iphone_after_the_palette(bench):
+    window = bench.launch()
+    open_and_close_the_palette(window)
+    bench.go_ios.phones = [phone()]
+    refresh(window)
+
+    assert items(window) == ["AAA", "Lan (iPhone)", "This PC (debug output)"]
+
+
+def test_closing_zlog_after_the_palette_stops_an_iphone_in_a_background_tab(bench):
+    window = bench.launch(phone())
+    sess = stream(window)
+    window._new_tab()
+    open_and_close_the_palette(window)
+    window.close()
+
+    assert bench.readers[0].stopped
+    assert sess.reader is None and not sess.want_stream

@@ -175,6 +175,10 @@ logs:
   `ui/build.py` (`build_widgets`/`build_layout`) and `ui/menus.py` (`build_menus`)
   so `MainWindow` itself holds wiring and thin slots, not widget construction.
 
+- **Gotcha:** Look up an action's menu with `QMenu.menuInAction(action)`, never
+  `action.menu()`: PySide6 ties the menu's Python object to the action's, so when the
+  action's goes, the menu and every action stored from it stop working.
+
 ## End-to-end data flow
 
 ```
