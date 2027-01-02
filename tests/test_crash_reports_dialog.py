@@ -14,6 +14,7 @@ from zlog.core.crash_reports import (
     report_file_name,
     symbolicate_report,
 )
+from zlog.core.ips_report import parse_ips
 from zlog.core.proguard import parse_mapping
 from zlog.core.symbolicate import Symbolicator
 
@@ -299,6 +300,32 @@ def test_redact_masks_the_saved_report(qapp, open_dialog, tmp_path, monkeypatch)
     dialog.save()
     assert path.read_text(encoding="utf-8") == "mail [email] from [ip]"
     assert "bob@example.com" in dialog.text.toPlainText()
+
+
+@pytest.mark.parametrize("redact", [False, True])
+def test_a_saved_iphone_report_holds_the_facts_and_the_whole_file(
+    qapp, open_dialog, tmp_path, monkeypatch, redact
+):
+    raw = (
+        '{"app_name":"Shop","bundleID":"com.example.shop","bug_type":"309"}\n'
+        '{"asi":{"Shop":["sent by bob@example.com"]},\n"uptime":7}\n'
+    )
+    listed = parse_ips("Shop-2026-01-02-030405.ips.synced", raw)
+    dialog = loaded(qapp, open_dialog(StandInSource([listed]), redact=redact))
+    path = tmp_path / "out.txt"
+    asked = save_to(monkeypatch, path)
+    dialog.save()
+
+    mail = "[email]" if redact else "bob@example.com"
+    assert asked == ["crash-Shop-2026-01-02-03-04-05.txt"]
+    assert path.read_text(encoding="utf-8") == (
+        "App:      Shop (com.example.shop)\n"
+        f"Message:  sent by {mail}\n"
+        "\n"
+        "Full report:\n"
+        '{"app_name":"Shop","bundleID":"com.example.shop","bug_type":"309"}\n'
+        f'{{"asi":{{"Shop":["sent by {mail}"]}},\n"uptime":7}}\n'
+    )
 
 
 def test_closing_while_fetching_cancels_and_ignores_a_late_result(qapp, open_dialog):

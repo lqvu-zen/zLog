@@ -76,7 +76,7 @@ from zlog.core.anchor import pick_anchor
 from zlog.core.applog import get_logger
 from zlog.core.autosave import AUTOSAVE_CAP, rotate_path, should_rotate
 from zlog.core.bundle import parse_bundle
-from zlog.core.crash_reports import ReportSymbols
+from zlog.core.crash_reports import CrashReportSource, ReportSymbols
 from zlog.core.density import DEFAULT_DENSITY, DENSITY_NAMES, density_pad
 from zlog.core.devices import (
     Device,
@@ -139,6 +139,7 @@ from zlog.core.theme import LIGHT
 from zlog.core.theme_io import theme_from_dict, theme_to_dict
 from zlog.core.timefmt import first_at_or_after, parse_logcat_time, parse_time_of_day
 from zlog.core.watch_action import expand_command
+from zlog.ios.crash_reports import IosCrashReportSource
 from zlog.ui import adb_setup_flow, export_actions
 from zlog.ui.build import build_layout, build_widgets
 from zlog.ui.capture_controller import CaptureController
@@ -248,6 +249,7 @@ class MainWindow(QMainWindow):
         self._ios_tool_dir = ""
         self._ios_setup_dialog: IosSetupDialog | None = None
         self._crash_dialog: CrashReportsDialog | None = None
+        self._crash_serial = ""
         self._file_explorer: FileExplorer | None = None
         self._report_symbols = ReportSymbols(self._symbolicator)
         # Owns reader attach/detach for every capture kind (see CaptureController);
@@ -876,7 +878,7 @@ class MainWindow(QMainWindow):
         self.clear_device_btn.setEnabled(adb)
         self.connect_btn.setEnabled(adb)
         self.dumpsys_act.setEnabled(adb)
-        self.crash_reports_act.setEnabled(adb)
+        self.crash_reports_act.setEnabled(adb or is_ios_source(self._crash_report_serial()))
         self.device_files_act.setEnabled(adb)
         self.clear_buffer_act.setEnabled(adb)
 
@@ -1827,30 +1829,44 @@ class MainWindow(QMainWindow):
             return
         self.statusBar().showMessage(f"Saved dumpsys to {Path(path).name}.")
 
+    def _crash_report_serial(self) -> str | None:
+        serial = self._current_serial()
+        if is_ios_source(serial):
+            return serial
+        return self._adb_serial() or self.device_box.currentData()
+
+    def _crash_report_source(self, serial: str) -> CrashReportSource:
+        if not is_ios_source(serial):
+            return AdbCrashReportSource(serial, self._adb_path())
+        tool_dir = ios_tool_folder(self._ios_tool_dir, self._adb_data_dir())
+        return IosCrashReportSource(serial, self.devctl.source_name(serial), tool_dir)
+
     def _show_crash_reports(self) -> None:
         from zlog.core.procinfo import strip_marker
 
-        serial = self._adb_serial() or self.device_box.currentData()
-        if not serial or not is_adb_source(serial):
+        serial = self._crash_report_serial()
+        if not serial or is_local_source(serial):
             self.statusBar().showMessage("Select a device first to read its crash reports.")
             return
         if self._crash_dialog is not None:
-            if self._crash_dialog.source.device_label == serial:
+            if self._crash_serial == serial:
                 self._crash_dialog.raise_()
                 self._crash_dialog.activateWindow()
                 return
             self._crash_dialog.close()
+        ios = is_ios_source(serial)
         dialog = CrashReportsDialog(
-            AdbCrashReportSource(serial, self._adb_path()),
-            self._report_symbols,
+            self._crash_report_source(serial),
+            ReportSymbols(Symbolicator()) if ios else self._report_symbols,
             self.redact_action.isChecked,
-            self._resolve_report_frames,
+            (lambda _text, _abi: None) if ios else self._resolve_report_frames,
             self._make_log_font(),
             strip_marker(self.package_box.currentText()),
             self,
         )
         dialog.finished.connect(lambda _result, d=dialog: self._forget_crash_dialog(d))
         self._crash_dialog = dialog
+        self._crash_serial = serial
         dialog.show()
 
     def _forget_crash_dialog(self, dialog: CrashReportsDialog) -> None:

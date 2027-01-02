@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageB
 
 from zlog.core.devices import LOCAL_DBWIN, Device
 from zlog.core.models import LogEntry
+from zlog.core.proguard import parse_mapping
 
 PYTHON = getattr(sys, "_base_executable", None) or sys.executable
 UDID = "00008120-00AA11BB22CC"
@@ -181,7 +182,6 @@ def adb_actions(window):
         window.clear_buffer_act,
         window.connect_btn,
         window.dumpsys_act,
-        window.crash_reports_act,
         window.device_files_act,
     ]
 
@@ -205,7 +205,8 @@ def test_an_untrusted_iphone_cannot_be_started(bench):
 
     assert window.device_box.currentText() == "iPhone (tap Trust on the iPhone)"
     assert not window.stream_btn.isEnabled()
-    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 6
+    assert not window.crash_reports_act.isEnabled()
+    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 5
 
 
 def test_start_streams_the_iphone_into_the_active_tab(bench):
@@ -652,7 +653,6 @@ def commands(monkeypatch):
 
 def use_every_adb_action(window):
     window._capture_dumpsys()
-    window._show_crash_reports()
     window._show_device_files()
     window._clear_device_buffer()
     window.clear_buffer_act.trigger()
@@ -676,12 +676,12 @@ def test_the_adb_actions_reach_adb_for_an_android_device(bench, commands):
 def test_no_adb_command_ever_carries_an_iphone(bench, commands):
     window = bench.launch(phone())
     pick(window, SERIAL)
-    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 6
+    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 5
     use_every_adb_action(window)
 
     window.process_action.setChecked(True)
     sess = stream(window)
-    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 6
+    assert [act.isEnabled() for act in adb_actions(window)] == [False] * 5
     use_every_adb_action(window)
 
     drop(bench, window)
@@ -852,3 +852,142 @@ def test_closing_zlog_after_the_palette_stops_an_iphone_in_a_background_tab(benc
 
     assert bench.readers[0].stopped
     assert sess.reader is None and not sess.want_stream
+
+
+CRASH_PHONE = """
+import json, pathlib, sys
+if sys.argv[1:3] == ["crash", "ls"]:
+    print(json.dumps({"files": ["Shop-2026-01-02-030405.ips.synced"], "length": 1}))
+else:
+    header = {"app_name": "Shop", "bug_type": "309", "timestamp": "2026-01-02 03:04:05.00 +0700"}
+    body = "    at com.example.app.a.a(SourceFile:1)\\n    #00 pc 1a2b  /system/lib/libnative.so"
+    target = pathlib.Path(sys.argv[4]) / "Shop-2026-01-02-030405.ips.synced"
+    target.write_bytes((json.dumps(header) + "\\n" + body).encode())
+"""
+CRASH_BODY = "    at com.example.app.a.a(SourceFile:1)\n    #00 pc 1a2b  /system/lib/libnative.so"
+
+
+@pytest.fixture
+def crash_phone(monkeypatch):
+    from zlog.ios import tool
+
+    launch = subprocess.Popen
+    box = SimpleNamespace(script=CRASH_PHONE, commands=[], children=[])
+
+    def start(command, **options):
+        box.commands.append([str(part) for part in command])
+        child = launch([PYTHON, "-I", "-S", "-c", box.script, *command[1:]], **options)
+        box.children.append(child)
+        return child
+
+    monkeypatch.setattr(tool.subprocess, "Popen", start)
+    yield box
+    for child in box.children:
+        if child.poll() is None:
+            child.kill()
+            child.wait(TIMEOUT)
+
+
+def read_crashes(window):
+    window.crash_reports_act.trigger()
+    spin(lambda: window._crash_dialog._job is None)
+    return window._crash_dialog
+
+
+def test_crash_reports_open_for_a_ready_and_a_streaming_iphone(bench, crash_phone):
+    window = bench.launch(phone())
+    pick(window, SERIAL)
+    assert window.crash_reports_act.isEnabled()
+    dialog = read_crashes(window)
+    assert dialog.windowTitle() == "Crash Reports: Lan"
+    assert dialog.table.item(0, 1).text() == "Shop"
+    assert dialog.status.text() == "1 of 1 report shown."
+    dialog.close()
+
+    stream(window)
+    assert window.crash_reports_act.isEnabled()
+    dialog = read_crashes(window)
+    assert window.reader is bench.readers[0] and not bench.readers[0].stopped
+    shown = [dialog.windowTitle(), dialog.status.text(), dialog.text.toPlainText()]
+    assert UDID not in " ".join(shown)
+    assert [(c[0], c[1:3], c[-1]) for c in crash_phone.commands] == [
+        (str(bench.tool), ["crash", "ls"], f"--udid={UDID}"),
+        (str(bench.tool), ["crash", "cp"], f"--udid={UDID}"),
+    ] * 2
+
+
+def test_a_slow_go_ios_leaves_the_window_responsive_while_reading_crashes(bench, crash_phone):
+    crash_phone.script = SLEEP
+    window = bench.launch(phone())
+    pick(window, SERIAL)
+    begun = time.monotonic()
+    window.crash_reports_act.trigger()
+    dialog = window._crash_dialog
+    ticks = []
+    timer = QTimer()
+    timer.timeout.connect(lambda: ticks.append(1))
+    timer.start(1)
+    spin(lambda: len(ticks) >= 20 and len(crash_phone.children) == 1)
+    timer.stop()
+    assert crash_phone.children[0].poll() is None
+    assert dialog.status.text() == "Reading crash reports from Lan…"
+
+    dialog.close_btn.click()
+    assert window._crash_dialog is None
+    spin(lambda: crash_phone.children[0].poll() is not None)
+    assert time.monotonic() - begun < 15
+
+
+def test_two_iphones_with_one_name_get_their_own_crash_reports(bench, crash_phone):
+    window = bench.launch(phone(serial="ios:0000-11"), phone(serial="ios:0000-22"))
+    pick(window, "ios:0000-11")
+    first = read_crashes(window)
+    window.crash_reports_act.trigger()
+    assert window._crash_dialog is first
+
+    pick(window, "ios:0000-22")
+    second = read_crashes(window)
+    assert second is not first
+    assert second.windowTitle() == "Crash Reports: Lan"
+    assert [c[-1] for c in crash_phone.commands] == ["--udid=0000-11"] * 2 + ["--udid=0000-22"] * 2
+
+
+def test_an_android_device_beside_an_iphone_reads_its_crashes_through_adb(bench, commands):
+    window = bench.launch(phone())
+    pick(window, "AAA")
+    dialog = read_crashes(window)
+
+    assert isinstance(dialog.source, bench.mw.AdbCrashReportSource)
+    assert dialog.windowTitle() == "Crash Reports: AAA"
+    assert commands and all("-s AAA" in command for command in commands)
+
+
+def test_closing_zlog_while_reading_crashes_ends_go_ios(bench, crash_phone):
+    crash_phone.script = SLEEP
+    window = bench.launch(phone())
+    pick(window, SERIAL)
+    window.crash_reports_act.trigger()
+    spin(lambda: len(crash_phone.children) == 1)
+    begun = time.monotonic()
+    window.close()
+
+    assert time.monotonic() - begun < 4
+    assert crash_phone.children[0].poll() is not None
+
+
+def test_loaded_symbols_leave_an_iphone_report_as_it_is(bench, crash_phone, tmp_path, monkeypatch):
+    monkeypatch.setattr(bench.mw, "device_abi", lambda *_args: pytest.fail("asked for an ABI"))
+    monkeypatch.setattr(
+        bench.mw, "NativeSymbolResolver", lambda *_args, **_k: pytest.fail("looked up a symbol")
+    )
+    window = bench.launch(phone())
+    window._symbolicator.mapping = parse_mapping(
+        "com.example.app.MainActivity -> com.example.app.a:\n    void run() -> a\n"
+    )
+    window._symbols_dir = str(tmp_path)
+    pick(window, SERIAL)
+    dialog = read_crashes(window)
+
+    assert dialog.text.toPlainText().endswith(CRASH_BODY)
+    window._refresh_symbolication_display()
+    assert dialog.text.toPlainText().endswith(CRASH_BODY)

@@ -22,8 +22,15 @@ _DROP_MESSAGE = "failed reading os_trace entry"
 _DROP_CAUSE = "failed to read"
 _UNTRUSTED_CAUSES = ("PairRecord", "InvalidHostID")
 _LIST_TIMEOUT = 5.0
+_CRASH_LIST_TIMEOUT = 30.0
+_CRASH_COPY_TIMEOUT = 120.0
+_CRASH_PATTERN = "*.ips*"
 _COLLECT_POLL = 0.05
 _KILL_TIMEOUT = 2.0
+
+
+class UntrustedPhone(RuntimeError):
+    pass
 
 
 @dataclass(frozen=True)
@@ -98,6 +105,55 @@ def list_ios_devices(tool_dir: str, stop: threading.Event | None = None) -> list
     return [_phone(udid, answer) for udid, answer in zip(udids, names, strict=True)]
 
 
+def list_crash_reports(
+    tool_dir: str, serial: str, stop: threading.Event | None = None
+) -> list[str]:
+    command = ["crash", "ls", _CRASH_PATTERN]
+    output = _ask(tool_dir, serial, command, _CRASH_LIST_TIMEOUT, stop)
+    try:
+        names = json.loads(output)["files"] or []
+    except ValueError, KeyError, TypeError:
+        names = None
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        _log.error("go-ios crash ls gave an answer of an unknown shape")
+        raise RuntimeError("zLog could not read the answer from go-ios.")
+    return names
+
+
+def copy_crash_reports(
+    tool_dir: str, serial: str, folder: str, stop: threading.Event | None = None
+) -> None:
+    command = ["crash", "cp", _CRASH_PATTERN, folder]
+    _ask(tool_dir, serial, command, _CRASH_COPY_TIMEOUT, stop)
+
+
+def _ask(
+    tool_dir: str,
+    serial: str,
+    arguments: list[str],
+    seconds: float,
+    stop: threading.Event | None,
+) -> str:
+    udid = serial.removeprefix(IOS_PREFIX)
+    command = [os.path.join(tool_dir, IOS_PROGRAM), *arguments, f"--udid={udid}"]
+    [answer] = _collect([command], time.monotonic() + seconds, stop or threading.Event())
+    if answer is None:
+        raise TimeoutError(f"go-ios did not answer within {seconds:.0f} seconds.")
+    if answer.code != 0:
+        problem = _without_udid(answer.problem, udid)
+        raise UntrustedPhone(problem) if _is_untrusted(problem) else RuntimeError(problem)
+    return answer.output
+
+
+def _without_udid(problem: str, udid: str) -> str:
+    written = re.escape(udid).replace(r"\-", "-?")
+    return re.sub(written, "iPhone", problem, flags=re.IGNORECASE)
+
+
+def _is_untrusted(problem: str) -> bool:
+    return any(cause in problem for cause in _UNTRUSTED_CAUSES)
+
+
 def _collect(
     commands: list[list[str]], deadline: float, stop: threading.Event
 ) -> list[_Answer | None]:
@@ -153,7 +209,7 @@ def _phone(udid: str, answer: _Answer | None) -> Device:
     if answer.code == 0:
         return Device(serial, "device", _read_name(answer.output))
     problem = answer.problem
-    if any(cause in problem for cause in _UNTRUSTED_CAUSES):
+    if _is_untrusted(problem):
         return Device(serial, "unauthorized")
     _log.warning("An iPhone did not give its name: %s", problem)
     return Device(serial, "offline")
